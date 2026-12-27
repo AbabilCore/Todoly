@@ -1,0 +1,270 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Todoly"
+             x:Class="Todoly.Views.TaskDetailsView"
+             x:CompileBindings="False"
+             Background="{DynamicResource DetailsBackgroundBrush}">
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Colored header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource DetailsBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="20,16,16,18">
+            <StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
+                    <Border Background="{Binding ListSoftBrush}" CornerRadius="8" Padding="10,6"
+                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{Binding ListIconGeometry}" Width="14" Height="14" Foreground="{Binding ListAccentBrush}" />
+                            <TextBlock Text="{Binding ListName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button Grid.Column="1"
+                            Classes="iconButton detailStar"
+                            Classes.active="{Binding IsImportant}"
+                            Command="{Binding ToggleImportantCommand}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Mark as important">
+                        <Panel>
+                            <PathIcon Data="{app:Icon star}" Width="19" Height="19" IsVisible="{Binding !IsImportant}" />
+                            <PathIcon Data="{app:Icon star-filled}" Width="19" Height="19" IsVisible="{Binding IsImportant}" />
+                        </Panel>
+                    </Button>
+
+                    <Button Grid.Column="2"
+                            Classes="iconButton detailClose"
+                            Command="{Binding CloseCommand}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Close (Esc)">
+                        <PathIcon Data="{app:Icon close}" Width="16" Height="16" />
+                    </Button>
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,*">
+                    <Panel Grid.Column="0"
+                           Classes="completionBurst"
+                           Classes.celebrating="{Binding JustCompleted}"
+                           Width="24" Height="24"
+                           VerticalAlignment="Top"
+                           Margin="2,9,0,0">
+                        <Border Classes="completionRipple" IsHitTestVisible="False" />
+                        <Canvas Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <Ellipse Classes="spark spark1" />
+                            <Ellipse Classes="spark spark2" />
+                            <Ellipse Classes="spark spark3" />
+                            <Ellipse Classes="spark spark4" />
+                            <Ellipse Classes="spark spark5" />
+                            <Ellipse Classes="spark spark6" />
+                        </Canvas>
+                        <CheckBox Classes="taskCheck"
+                                  Classes.celebrating="{Binding JustCompleted}"
+                                  IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                  VerticalAlignment="Center"
+                                  ToolTip.Tip="Mark as completed" />
+                    </Panel>
+                    <TextBox Grid.Column="1"
+                             x:Name="TitleBox"
+                             Classes="detailTitle"
+                             Text="{Binding Title, Mode=TwoWay}"
+                             PlaceholderText="Task title"
+                             Margin="10,0,0,0" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Body -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,20,22,24">
+
+                <!-- Steps -->
+                <StackPanel Margin="0,0,0,4">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2" IsVisible="{Binding HasSteps}">
+                        <TextBlock Classes="sectionLabel" Text="STEPS" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="metaText" Text="{Binding StepsProgressText}" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Task.Steps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1">
+                                    <CheckBox Classes="stepCheck"
+                                              IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                              VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="1"
+                                             Classes="borderless"
+                                             Text="{Binding Title, Mode=TwoWay}"
+                                             TextWrapping="Wrap"
+                                             AcceptsReturn="False"
+                                             FontSize="14"
+                                             Margin="4,0,0,0"
+                                             Padding="4,5"
+                                             VerticalAlignment="Center" />
+                                    <Button Grid.Column="2"
+                                            Classes="iconButton small"
+                                            Command="{Binding $parent[ItemsControl].DataContext.RemoveStepCommand}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip.Tip="Delete step">
+                                        <PathIcon Data="{app:Icon close}" Width="12" Height="12" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Classes="textButton"
+                            Command="{Binding ShowAddStepCommand}"
+                            IsVisible="{Binding !IsAddingStep}"
+                            HorizontalAlignment="Left"
+                            Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{app:Icon plus}" Width="15" Height="15" />
+                            <TextBlock Text="Add step" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsAddingStep}" Margin="0,2,0,0">
+                        <PathIcon Data="{app:Icon plus}" Width="16" Height="16"
+                                  Foreground="{DynamicResource AccentTextBrush}"
+                                  VerticalAlignment="Center" Margin="2,0,6,0" />
+                        <TextBox Grid.Column="1"
+                                 x:Name="NewStepBox"
+                                 Classes="borderless"
+                                 Text="{Binding NewStepText, Mode=TwoWay}"
+                                 PlaceholderText="Next step"
+                                 FontSize="14"
+                                 MinHeight="32"
+                                 Padding="4,6"
+                                 KeyDown="NewStepBox_KeyDown" />
+                    </Grid>
+                </StackPanel>
+
+                <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,10,0,10" />
+
+                <!-- Action rows -->
+                <StackPanel>
+                    <Button Classes="rowButton detailAction"
+                            Classes.active="{Binding IsMyDay}"
+                            Command="{Binding ToggleMyDayCommand}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon sun}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="{Binding MyDayActionText}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="rowButton detailAction" Command="{Binding EditReminderCommand}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon bell}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="{Binding ReminderActionText}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="rowButton detailAction" Command="{Binding EditDueDateCommand}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon calendar}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="{Binding DueDateActionText}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="rowButton detailAction" Command="{Binding EditRepeatCommand}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon repeat}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="{Binding RepeatActionText}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="rowButton detailAction" Click="AddFile_Click">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon paperclip}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="Add file" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="rowButton detailAction"
+                            Command="{Binding ToggleNoteCommand}"
+                            IsVisible="{Binding ShowAddNoteAction}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon note}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="Add note" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+
+                <!-- Attachments -->
+                <StackPanel IsVisible="{Binding HasAttachments}" Margin="0,10,0,0">
+                    <TextBlock Classes="sectionLabel" Text="FILES" Margin="2,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding Task.Attachments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1" CornerRadius="8"
+                                        Padding="10,8,6,8" Margin="0,0,0,6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <PathIcon Data="{app:Icon paperclip}" Width="16" Height="16"
+                                                  Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding FileName}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding SizeText}" FontSize="11.5"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                       IsVisible="{Binding SizeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2"
+                                                Classes="iconButton small"
+                                                Command="{Binding $parent[ItemsControl].DataContext.RemoveAttachmentCommand}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip.Tip="Remove attachment">
+                                            <PathIcon Data="{app:Icon close}" Width="12" Height="12" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Note -->
+                <StackPanel IsVisible="{Binding IsNoteOpen}" Margin="0,12,0,0">
+                    <TextBlock Classes="sectionLabel" Text="NOTE" Margin="2,0,0,6" />
+                    <TextBox Classes="noteBox"
+                             Text="{Binding Notes, Mode=TwoWay}"
+                             PlaceholderText="Add a note"
+                             MinHeight="110" />
+                </StackPanel>
+
+                <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,18,0,10" />
+
+                <!-- Footer -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel VerticalAlignment="Center" Margin="2,0,0,0">
+                        <TextBlock Text="{Binding CreatedText}" FontSize="12"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,3,0,0"
+                                    IsVisible="{Binding HasCompletedText}">
+                            <PathIcon Data="{app:Icon check}" Width="12" Height="12"
+                                      Foreground="{DynamicResource AccentTextBrush}" />
+                            <TextBlock Text="{Binding CompletedText}" FontSize="12"
+                                       Foreground="{DynamicResource AccentTextBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Classes="rowButton dangerRow"
+                            Command="{Binding DeleteCommand}"
+                            ToolTip.Tip="Delete task (Delete)"
+                            Padding="10,8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon trash}" Width="16" Height="16" />
+                            <TextBlock Classes="detailActionLabel" Text="Delete task" FontSize="13.5" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

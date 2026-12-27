@@ -1,0 +1,139 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Todoly.Services;
+
+namespace Todoly.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly TrayIcon _trayIcon;
+    private readonly DispatcherTimer _reminderTimer;
+    private readonly HashSet<string> _deliveredReminders = new(StringComparer.Ordinal);
+    private bool _exitRequested;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        var menu = new NativeMenu();
+        var openItem = new NativeMenuItem("Open Todoly");
+        openItem.Click += (_, _) => ShowWindow();
+        menu.Items.Add(openItem);
+        menu.Items.Add(new NativeMenuItemSeparator());
+
+        var exitItem = new NativeMenuItem("Exit");
+        exitItem.Click += (_, _) =>
+        {
+            _exitRequested = true;
+            Close();
+        };
+        menu.Items.Add(exitItem);
+
+        _trayIcon = new TrayIcon
+        {
+            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Todoly/Assets/avalonia-logo.ico"))),
+            ToolTipText = "Todoly",
+            Menu = menu
+        };
+        _trayIcon.Clicked += (_, _) => ShowWindow();
+        TrayIcon.SetIcons(Application.Current!, new TrayIcons { _trayIcon });
+
+        Closing += OnClosing;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty && WindowState == WindowState.Minimized)
+                Hide();
+        };
+        _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _reminderTimer.Tick += (_, _) => CheckReminders();
+        _reminderTimer.Start();
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_exitRequested)
+        {
+            _reminderTimer.Stop();
+            return;
+        }
+
+        e.Cancel = true;
+        Hide();
+    }
+
+    private void ShowWindow()
+    {
+        WindowState = WindowState.Normal;
+        Show();
+        Activate();
+    }
+
+    private void CheckReminders()
+    {
+        var state = StateStore.Load();
+        if (!state.ReminderNotifications)
+            return;
+
+        var now = DateTime.Now;
+        foreach (var task in state.Tasks)
+        {
+            if (task.IsCompleted || task.Reminder is not DateTime reminder || reminder > now)
+                continue;
+
+            var key = task.Id + ":" + reminder.Ticks;
+            if (_deliveredReminders.Add(key))
+                ShowReminderNotification(task.Title);
+        }
+    }
+
+    private void ShowReminderNotification(string taskTitle)
+    {
+        var popup = new Window
+        {
+            Title = "Todoly reminder",
+            Width = 360,
+            Height = 108,
+            CanResize = false,
+            ShowInTaskbar = false,
+            Topmost = true,
+            WindowDecorations = Avalonia.Controls.WindowDecorations.None,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Content = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(Color.Parse("#2B2B2B")),
+                Padding = new Thickness(18),
+                Child = new StackPanel
+                {
+                    Spacing = 6,
+                    Children =
+                    {
+                        new TextBlock { Text = "Todoly reminder", FontSize = 14, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White },
+                        new TextBlock { Text = string.IsNullOrWhiteSpace(taskTitle) ? "A task reminder is due." : taskTitle, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.White }
+                    }
+                }
+            }
+        };
+        popup.PointerPressed += (_, _) =>
+        {
+            popup.Close();
+            ShowWindow();
+        };
+        popup.Show();
+
+        var closeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        closeTimer.Tick += (_, _) =>
+        {
+            closeTimer.Stop();
+            popup.Close();
+        };
+        popup.Closed += (_, _) => closeTimer.Stop();
+        closeTimer.Start();
+    }
+}

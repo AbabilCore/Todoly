@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Todoly.Views"
+             x:Class="Todoly.Views.MainView"
+             x:CompileBindings="False"
+             Background="{DynamicResource AppBackgroundBrush}">
+    <Grid ColumnDefinitions="Auto,*" ClipToBounds="True">
+
+        <!-- Navigation sidebar -->
+        <Border Grid.Column="0"
+                Classes="sidebarPane"
+                Classes.open="{Binding IsSidebarVisible}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="0,0,1,0"
+                IsEnabled="{Binding IsSidebarVisible}"
+                IsHitTestVisible="{Binding IsSidebarVisible}"
+                ClipToBounds="True">
+            <views:SidebarView x:Name="Sidebar" Width="280" />
+        </Border>
+
+        <!-- Main content -->
+        <Grid Grid.Column="1" ClipToBounds="True">
+            <views:TaskPageView x:Name="TaskPage"
+                                Classes="pageSurface"
+                                Classes.active="{Binding IsTaskPageActive}"
+                                IsVisible="{Binding IsTaskPageActive}" />
+            <views:SettingsView Classes="pageSurface"
+                                Classes.active="{Binding IsSettingsView}"
+                                IsVisible="{Binding IsSettingsView}" />
+        </Grid>
+
+        <!-- Task details overlay -->
+        <Border Grid.Column="0"
+                Grid.ColumnSpan="2"
+                HorizontalAlignment="Right"
+                Background="{DynamicResource DetailsBackgroundBrush}"
+                BorderBrush="{DynamicResource StrongDividerBrush}"
+                Classes="detailPane"
+                Classes.open="{Binding HasSelectedTask}"
+                BoxShadow="-10 0 28 0 #33000000"
+                IsEnabled="{Binding HasSelectedTask}"
+                IsHitTestVisible="{Binding HasSelectedTask}"
+                ClipToBounds="True"
+                ZIndex="20">
+            <views:TaskDetailsView DataContext="{Binding SelectedTask}" />
+        </Border>
+
+        <!-- Dialogs (modal overlays) -->
+        <views:DialogsView Grid.Column="0" Grid.ColumnSpan="2" ZIndex="30" />
+
+        <!-- Toast -->
+        <Border Grid.Column="0"
+                Grid.ColumnSpan="2"
+                Classes="toast"
+                Classes.visible="{Binding IsToastVisible}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0,0,0,28"
+                IsEnabled="{Binding IsToastVisible}"
+                IsHitTestVisible="{Binding IsToastVisible}"
+                ZIndex="40">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <TextBlock Text="{Binding ToastMessage}"
+                           Foreground="{DynamicResource ToastForegroundBrush}"
+                           FontSize="13.5"
+                           VerticalAlignment="Center" />
+                <Button Classes="toastAction"
+                        Content="Undo"
+                        Command="{Binding UndoToastCommand}"
+                        IsVisible="{Binding HasToastAction}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

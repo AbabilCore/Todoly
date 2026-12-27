@@ -1,0 +1,369 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Todoly"
+             x:Class="Todoly.Views.DialogsView"
+             x:CompileBindings="False">
+    <Grid>
+
+        <!-- ===== Create / edit list ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding ListEditorDialog.IsOpen}"
+                Tag="{Binding ListEditorDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding ListEditorDialog}"
+                    Width="460"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="{Binding DialogTitle}" />
+                    <TextBlock Classes="dialogMessage"
+                               Text="Lists keep related tasks together. Pick a name, then choose an icon and color."
+                               Margin="0,4,0,14" />
+
+                    <TextBox x:Name="ListNameBox"
+                             Text="{Binding Name, Mode=TwoWay}"
+                             PlaceholderText="List name"
+                             MaxLength="60"
+                             KeyDown="ListNameBox_KeyDown" />
+                    <TextBlock Text="{Binding ErrorText}"
+                               IsVisible="{Binding HasError}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               FontSize="12.5"
+                               Margin="2,5,0,0" />
+
+                    <!-- Live preview -->
+                    <Border Background="{DynamicResource NoteBackgroundBrush}" CornerRadius="6"
+                            Padding="12,10" Margin="0,14,0,2">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Width="36" Height="36" CornerRadius="8" Background="{Binding ColorPicker.PreviewColorBrush}">
+                                <PathIcon Data="{Binding PreviewIconGeometry}" Width="20" Height="20" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{Binding PreviewName}" VerticalAlignment="Center"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="sectionLabel" Text="ICON" Margin="2,12,0,6" />
+                    <ItemsControl ItemsSource="{Binding Icons}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="iconTile"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding SelectCommand}"
+                                        ToolTip.Tip="{Binding Label}"
+                                        Margin="0,0,4,4">
+                                    <PathIcon Data="{Binding IconGeometry}" Width="20" Height="20" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Classes="sectionLabel" Text="COLOR" Margin="2,8,0,6" />
+                    <ItemsControl ItemsSource="{Binding ColorPicker.Colors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="colorSwatch"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding SelectCommand}"
+                                        ToolTip.Tip="{Binding Label}"
+                                        Margin="0,0,2,2">
+                                    <Border Width="24" Height="24" CornerRadius="12" Background="{Binding Brush}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox Text="{Binding ColorPicker.ColorText, Mode=TwoWay}"
+                             PlaceholderText="#RRGGBB or R, G, B"
+                             Margin="0,8,0,0" MaxLength="20" />
+                    <TextBlock Text="{Binding ColorPicker.ColorErrorText}"
+                               IsVisible="{Binding ColorPicker.HasColorError}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               FontSize="12" Margin="2,4,0,0" />
+
+                    <TextBlock Classes="sectionLabel" Text="BACKGROUND" Margin="2,8,0,6" />
+                    <Border Height="74" CornerRadius="8" ClipToBounds="True"
+                            Background="{DynamicResource NoteBackgroundBrush}" Margin="0,0,0,4">
+                        <Grid>
+                            <Image Source="{Binding PreviewBackgroundImage}" Stretch="UniformToFill" IsVisible="{Binding HasBackgroundImage}" />
+                            <Border Background="#66000000" IsVisible="{Binding HasBackgroundImage}" />
+                            <TextBlock Text="{Binding BackgroundImageText}" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"
+                                       IsVisible="{Binding HasBackgroundImage}" />
+                            <TextBlock Text="{Binding BackgroundImageText}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding !HasBackgroundImage}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondaryButton" Content="Choose picture" Click="ChooseBackground_Click" MinWidth="124" />
+                        <Button Classes="textButton" Content="Remove"
+                                Command="{Binding RemoveBackgroundCommand}"
+                                IsVisible="{Binding HasBackgroundImage}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,14,0,0">
+                        <Button Classes="secondaryButton" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="88" />
+                        <Button Classes="primaryButton" Content="{Binding PrimaryButtonText}" Command="{Binding SaveCommand}" MinWidth="100" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== Smart list appearance ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding SmartAppearanceDialog.IsOpen}"
+                Tag="{Binding SmartAppearanceDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding SmartAppearanceDialog}"
+                    Width="460"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
+
+                    <TextBlock Classes="sectionLabel" Text="COLOR" Margin="2,14,0,6" />
+                    <ItemsControl ItemsSource="{Binding ColorPicker.Colors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="colorSwatch"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding SelectCommand}"
+                                        ToolTip.Tip="{Binding Label}"
+                                        Margin="0,0,2,2">
+                                    <Border Width="24" Height="24" CornerRadius="12" Background="{Binding Brush}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox Text="{Binding ColorPicker.ColorText, Mode=TwoWay}"
+                             PlaceholderText="#RRGGBB or R, G, B"
+                             Margin="0,8,0,0" MaxLength="20" />
+                    <TextBlock Text="{Binding ColorPicker.ColorErrorText}"
+                               IsVisible="{Binding ColorPicker.HasColorError}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               FontSize="12" Margin="2,4,0,0" />
+
+                    <TextBlock Classes="sectionLabel" Text="BACKGROUND" Margin="2,12,0,6" />
+                    <Border Height="74" CornerRadius="8" ClipToBounds="True"
+                            Background="{DynamicResource NoteBackgroundBrush}" Margin="0,0,0,4">
+                        <Grid>
+                            <Image Source="{Binding PreviewBackgroundImage}" Stretch="UniformToFill" IsVisible="{Binding HasBackgroundImage}" />
+                            <Border Background="#66000000" IsVisible="{Binding HasBackgroundImage}" />
+                            <TextBlock Text="{Binding BackgroundImageText}" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"
+                                       IsVisible="{Binding HasBackgroundImage}" />
+                            <TextBlock Text="{Binding BackgroundImageText}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding !HasBackgroundImage}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Classes="secondaryButton" Content="Choose picture" Click="ChooseSmartBackground_Click" MinWidth="124" />
+                        <Button Classes="textButton" Content="Remove"
+                                Command="{Binding RemoveBackgroundCommand}"
+                                IsVisible="{Binding HasBackgroundImage}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,14,0,0">
+                        <Button Classes="secondaryButton" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="88" />
+                        <Button Classes="primaryButton" Content="Save" Command="{Binding SaveCommand}" MinWidth="100" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== Due date / reminder ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding DateDialog.IsOpen}"
+                Tag="{Binding DateDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding DateDialog}"
+                    Width="460"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Border.Resources>
+                    <x:Double x:Key="TimePickerThemeMinWidth">164</x:Double>
+                </Border.Resources>
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="{Binding DialogTitle}" />
+                    <TextBlock Classes="dialogMessage"
+                               Text="{Binding TaskSummary}"
+                               IsVisible="{Binding HasTaskTitle}"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,4,0,0" />
+
+                    <WrapPanel Margin="0,14,0,4">
+                        <Button Classes="secondaryButton" Content="Today"
+                                Command="{Binding SetTodayCommand}" Padding="14,6" Margin="0,0,8,6" />
+                        <Button Classes="secondaryButton" Content="Tomorrow"
+                                Command="{Binding SetTomorrowCommand}" Padding="14,6" Margin="0,0,8,6" />
+                        <Button Classes="secondaryButton" Content="Next week"
+                                Command="{Binding SetNextWeekCommand}" Padding="14,6" Margin="0,0,8,6" />
+                        <Button Classes="secondaryButton" Content="Later today"
+                                Command="{Binding SetLaterTodayCommand}" Padding="14,6" Margin="0,0,8,6"
+                                IsVisible="{Binding IsReminderMode}" />
+                    </WrapPanel>
+
+                    <Grid Margin="0,8,0,0">
+                        <CalendarDatePicker x:Name="DueCalendar"
+                                            HorizontalAlignment="Stretch"
+                                            SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
+                                            PlaceholderText="Pick a date"
+                                            IsVisible="{Binding !IsReminderMode}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsReminderMode}">
+                            <CalendarDatePicker x:Name="ReminderCalendar"
+                                                Width="232"
+                                                SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
+                                                PlaceholderText="Pick a date" />
+                            <TimePicker SelectedTime="{Binding SelectedTime, Mode=TwoWay}"
+                                        ClockIdentifier="12HourClock" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="{Binding SelectionSummary}" Margin="2,12,0,0" FontSize="12.5"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,18,0,0">
+                        <Button Classes="textButton dangerText"
+                                Content="{Binding RemoveButtonText}"
+                                Command="{Binding RemoveCommand}"
+                                HorizontalAlignment="Left" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                            <Button Classes="secondaryButton" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="88" />
+                            <Button Classes="primaryButton" Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" MinWidth="100" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== Repeat ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding RepeatDialog.IsOpen}"
+                Tag="{Binding RepeatDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding RepeatDialog}"
+                    Width="440"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="Repeat" />
+                    <TextBlock Classes="dialogMessage"
+                               Text="{Binding TaskTitle}"
+                               IsVisible="{Binding HasTaskTitle}"
+                               TextWrapping="NoWrap"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,4,0,0" />
+
+                    <ItemsControl ItemsSource="{Binding Options}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="optionRow"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding SelectCommand}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Classes="radioRing" Classes.selected="{Binding IsSelected}" />
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                            <TextBlock Text="{Binding Label}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,1,0,0"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,14,0,0">
+                        <Button Classes="secondaryButton" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="88" />
+                        <Button x:Name="RepeatSaveButton" Classes="primaryButton" Content="Save" Command="{Binding SaveCommand}" MinWidth="100" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== Confirm ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding ConfirmDialog.IsOpen}"
+                Tag="{Binding ConfirmDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding ConfirmDialog}"
+                    Width="420"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
+                    <TextBlock Classes="dialogMessage" Text="{Binding Message}" Margin="0,8,0,0" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,20,0,0">
+                        <Button x:Name="ConfirmCancelButton" Classes="secondaryButton"
+                                Content="{Binding CancelText}" Command="{Binding CancelCommand}" MinWidth="88" />
+                        <Button Classes="dangerButton" IsVisible="{Binding IsDanger}"
+                                Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinWidth="96" />
+                        <Button Classes="primaryButton" IsVisible="{Binding !IsDanger}"
+                                Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinWidth="96" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- ===== About ===== -->
+        <Border Background="{DynamicResource ScrimBrush}"
+                IsVisible="{Binding AboutDialog.IsOpen}"
+                Tag="{Binding AboutDialog}"
+                PointerPressed="Scrim_PointerPressed"
+                KeyDown="Dialog_KeyDown">
+            <Border Classes="dialogCard"
+                    DataContext="{Binding AboutDialog}"
+                    Width="420"
+                    Padding="24,22,24,18"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Classes="dialogTitle" Text="About Todoly" />
+                    <TextBlock Text="Todoly" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               Margin="0,14,0,2" />
+                    <TextBlock Classes="dialogMessage" Text="Offline-first task manager · Built with Avalonia" />
+                    <Button x:Name="AboutCloseButton" Classes="primaryButton" Content="Done"
+                            Command="{Binding CloseCommand}" MinWidth="96"
+                            HorizontalAlignment="Right" Margin="0,20,0,0" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

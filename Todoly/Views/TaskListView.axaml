@@ -1,0 +1,280 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Todoly"
+             x:Class="Todoly.Views.TaskListView"
+             x:CompileBindings="False">
+
+    <UserControl.Resources>
+
+        <!-- One task row, shared by every grouped list -->
+        <DataTemplate x:Key="TaskRowTemplate">
+            <Border Classes="taskRow"
+                    Classes.selected="{Binding IsSelected}"
+                    Classes.celebrating="{Binding JustCompleted}"
+                    Tapped="TaskRow_Tapped"
+                    PointerPressed="TaskRow_PointerPressed">
+                <Panel>
+                    <Border Classes="completionFlash" IsHitTestVisible="False" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,0,8,0" MinHeight="54">
+                        <Panel Grid.Column="0"
+                               Classes="completionBurst"
+                               Classes.celebrating="{Binding JustCompleted}"
+                               Width="24" Height="24" VerticalAlignment="Center">
+                            <Border Classes="completionRipple" IsHitTestVisible="False" />
+                            <Canvas Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <Ellipse Classes="spark spark1" />
+                                <Ellipse Classes="spark spark2" />
+                                <Ellipse Classes="spark spark3" />
+                                <Ellipse Classes="spark spark4" />
+                                <Ellipse Classes="spark spark5" />
+                                <Ellipse Classes="spark spark6" />
+                            </Canvas>
+                            <CheckBox Classes="taskCheck"
+                                      Classes.celebrating="{Binding JustCompleted}"
+                                      IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                      VerticalAlignment="Center"
+                                      ToolTip.Tip="Mark as completed" />
+                        </Panel>
+
+                        <StackPanel Grid.Column="1" Margin="12,10,8,10" VerticalAlignment="Center">
+                            <TextBlock Classes="taskTitle"
+                                       Classes.completed="{Binding IsCompleted}"
+                                       Text="{Binding Title}" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3,0,0" IsVisible="{Binding HasMeta}">
+                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasDueDate}">
+                                    <PathIcon Classes="metaIcon" Classes.overdue="{Binding IsOverdue}"
+                                              Data="{app:Icon calendar}" />
+                                    <TextBlock Classes="metaText" Classes.overdue="{Binding IsOverdue}"
+                                               Text="{Binding DueDateText}" />
+                                </StackPanel>
+                                <PathIcon Classes="metaIcon" Data="{app:Icon bell}"
+                                          IsVisible="{Binding HasReminder}" ToolTip.Tip="{Binding ReminderText}" />
+                                <PathIcon Classes="metaIcon" Data="{app:Icon repeat}"
+                                          IsVisible="{Binding HasRepeat}" ToolTip.Tip="{Binding RepeatText}" />
+                                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSteps}">
+                                    <PathIcon Classes="metaIcon" Data="{app:Icon all}" />
+                                    <TextBlock Classes="metaText" Text="{Binding StepsProgressText}" />
+                                </StackPanel>
+                                <PathIcon Classes="metaIcon" Data="{app:Icon note}"
+                                          IsVisible="{Binding HasNotes}" ToolTip.Tip="This task has a note" />
+                                <PathIcon Classes="metaIcon" Data="{app:Icon paperclip}"
+                                          IsVisible="{Binding HasAttachments}" ToolTip.Tip="{Binding AttachmentsSummary}" />
+                                <TextBlock Classes="metaText" Text="{Binding ListName}"
+                                           IsVisible="{Binding ShowListName}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button Grid.Column="2"
+                                Classes="starButton"
+                                Classes.active="{Binding IsImportant}"
+                                Command="{Binding ToggleImportantCommand}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="Mark as important">
+                            <Panel>
+                                <PathIcon Data="{app:Icon star}" IsVisible="{Binding !IsImportant}" />
+                                <PathIcon Data="{app:Icon star-filled}" IsVisible="{Binding IsImportant}" />
+                            </Panel>
+                        </Button>
+                    </Grid>
+                </Panel>
+            </Border>
+        </DataTemplate>
+
+        <!-- A card of tasks, optionally with a header (date, list, or Completed) -->
+        <DataTemplate x:Key="GroupTemplate">
+            <StackPanel Margin="0,0,0,10">
+                <Button Classes="groupHeader"
+                        Classes.collapsible="{Binding IsCollapsible}"
+                        Classes.completed="{Binding IsCompletedSection}"
+                        IsVisible="{Binding ShowHeader}"
+                        Command="{Binding ToggleExpandedCommand}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="24" Height="24" CornerRadius="6"
+                                Background="{Binding HeaderIconBackground}"
+                                IsVisible="{Binding HasHeaderIcon}"
+                                Margin="0,0,10,0" VerticalAlignment="Center">
+                            <PathIcon Data="{Binding HeaderIconGeometry}" Width="14" Height="14"
+                                      Foreground="{Binding HeaderIconForeground}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Classes="groupHeaderText" Text="{Binding Header}" />
+                            <TextBlock Classes="groupCountText" Text="{Binding CountText}"
+                                       IsVisible="{Binding HasCount}" />
+                        </StackPanel>
+                        <PathIcon Grid.Column="2" Data="{Binding ChevronGeometry}" Width="18" Height="18"
+                                  IsVisible="{Binding IsCollapsible}"
+                                  Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Grid>
+                </Button>
+
+                <Border Classes="taskCard" IsVisible="{Binding IsBodyVisible}">
+                    <ItemsControl ItemsSource="{Binding Tasks}" ItemTemplate="{StaticResource TaskRowTemplate}" />
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="900" Margin="40,2,40,48" HorizontalAlignment="Center">
+
+            <!-- My Day welcome / all-done note -->
+            <Border Classes="card" IsVisible="{Binding ShowMyDayWelcome}" Padding="24,22" Margin="0,4,0,16">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Width="48" Height="48" CornerRadius="24"
+                            Background="{DynamicResource AccentSoftBrush}" Margin="0,0,16,0">
+                        <PathIcon Data="{app:Icon sun}" Width="26" Height="26"
+                                  Foreground="{Binding SmartMyDayBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MyDayWelcomeTitle}" FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding MyDayWelcomeMessage}" FontSize="13" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Task groups -->
+            <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource GroupTemplate}" />
+
+            <!-- Empty state for list and smart-list pages (except My Day) -->
+            <Border Classes="card" IsVisible="{Binding ShowEmptyState}" Padding="30,34" Margin="0,4,0,16">
+                <StackPanel HorizontalAlignment="Center" MaxWidth="430">
+                    <Border Width="64" Height="64" CornerRadius="32"
+                            Background="{DynamicResource AccentSoftBrush}" Margin="0,0,0,14"
+                            HorizontalAlignment="Center">
+                        <PathIcon Data="{Binding EmptyStateIcon}" Width="30" Height="30"
+                                  Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding EmptyStateTitle}" FontSize="18" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding EmptyStateMessage}" FontSize="13" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Empty state for Assigned to me -->
+            <Border Classes="card" IsVisible="{Binding ShowAssignedEmptyState}" Padding="30,34" Margin="0,4,0,16">
+                <StackPanel HorizontalAlignment="Center" MaxWidth="430">
+                    <Border Width="64" Height="64" CornerRadius="32"
+                            Background="{DynamicResource AccentSoftBrush}" Margin="0,0,0,14"
+                            HorizontalAlignment="Center">
+                        <PathIcon Data="{app:Icon person-add}" Width="30" Height="30"
+                                  Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding EmptyStateTitle}" FontSize="18" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextAlignment="Center"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="{Binding EmptyStateMessage}" FontSize="13" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Empty state for search -->
+            <Border Classes="card" IsVisible="{Binding ShowSearchEmptyState}" Padding="30,34" Margin="0,4,0,16">
+                <StackPanel HorizontalAlignment="Center" MaxWidth="430">
+                    <Border Width="64" Height="64" CornerRadius="32"
+                            Background="{DynamicResource AccentSoftBrush}" Margin="0,0,0,14"
+                            HorizontalAlignment="Center">
+                        <PathIcon Data="{app:Icon search}" Width="28" Height="28"
+                                  Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <TextBlock Text="No results found" FontSize="18" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <TextBlock Text="Try a different word, or check the spelling. Search looks in task titles, notes, steps, and list names."
+                               FontSize="13" Margin="0,6,0,0"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Inline add task bar -->
+            <Border Classes="taskCard" IsVisible="{Binding CanAddTask}" Margin="0,0,0,14" Padding="10,5,12,5">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Data="{app:Icon plus}" Width="18" Height="18"
+                              Foreground="{DynamicResource AccentTextBrush}"
+                              VerticalAlignment="Center" Margin="8,0,4,0" />
+                    <TextBox x:Name="AddTaskBox"
+                             Grid.Column="1"
+                             Classes="borderless"
+                             Text="{Binding NewTaskTitle, Mode=TwoWay}"
+                             PlaceholderText="{Binding AddTaskPlaceholder}"
+                             FontSize="14.5"
+                             VerticalAlignment="Center"
+                             MinHeight="38"
+                             Padding="6,6,4,6"
+                             KeyDown="AddTaskBox_KeyDown" />
+                </Grid>
+            </Border>
+
+            <!-- My Day suggestions -->
+            <Border Classes="taskCard" IsVisible="{Binding ShowSuggestions}" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,14,10,10">
+                        <PathIcon Data="{app:Icon bulb}" Width="20" Height="20"
+                                  Foreground="{Binding SmartMyDayBrush}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <TextBlock Text="Suggestions" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="Tasks from your lists to help plan your day" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="iconButton small"
+                                Command="{Binding RefreshSuggestionsCommand}" ToolTip.Tip="Refresh suggestions">
+                            <PathIcon Data="{app:Icon repeat}" Width="14" Height="14" />
+                        </Button>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Suggestions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0"
+                                        Padding="16,8,10,8">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Button Classes="iconButton small"
+                                                Command="{Binding ToggleMyDayCommand}"
+                                                ToolTip.Tip="Add to My Day">
+                                            <PathIcon Data="{app:Icon plus}" Width="16" Height="16"
+                                                      Foreground="{DynamicResource AccentTextBrush}" />
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                                <TextBlock Classes="metaText" Text="{Binding ListName}" />
+                                                <TextBlock Classes="metaText" Text="{Binding DueDateText}"
+                                                           IsVisible="{Binding HasDueDate}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Classes="starButton"
+                                                Classes.active="{Binding IsImportant}"
+                                                Command="{Binding ToggleImportantCommand}"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Mark as important">
+                                            <Panel>
+                                                <PathIcon Data="{app:Icon star}" IsVisible="{Binding !IsImportant}" />
+                                                <PathIcon Data="{app:Icon star-filled}" IsVisible="{Binding IsImportant}" />
+                                            </Panel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Offline footer -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,8,0,0">
+                <PathIcon Data="{app:Icon cloud-off}" Width="13" Height="13"
+                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                <TextBlock Text="Offline · Changes are saved on this device" FontSize="11.5"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

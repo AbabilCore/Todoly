@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Todoly"
+             x:Class="Todoly.Views.SidebarView"
+             x:CompileBindings="False">
+    <Grid Background="{DynamicResource SidebarBackgroundBrush}" RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Profile header -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="12,12,8,6">
+            <Button Classes="profileButton" Command="{Binding SelectSettingsCommand}" ToolTip.Tip="Account and settings">
+                <Grid ColumnDefinitions="Auto,*" Margin="4,4,2,4">
+                    <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource AccentBrush}">
+                        <TextBlock Text="{Binding UserInitials}"
+                                   Foreground="White"
+                                   FontWeight="SemiBold"
+                                   FontSize="15"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding UserName}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding UserEmail}"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+
+            <Button Grid.Column="1" Classes="iconButton small" VerticalAlignment="Center" ToolTip.Tip="Account menu">
+                <PathIcon Data="{app:Icon dots-horizontal}" Width="16" Height="16" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="modernMenuPresenter">
+                        <MenuItem Header="Settings" Command="{Binding SelectSettingsCommand}" />
+                        <MenuItem Header="{Binding ThemeMenuText}" Command="{Binding ToggleThemeCommand}" />
+                        <Separator />
+                        <MenuItem Header="About To Do" Command="{Binding OpenAboutCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <!-- Search -->
+        <Border Grid.Row="1"
+                Margin="16,4,16,10"
+                Height="36"
+                CornerRadius="6"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,0,2,0">
+                <PathIcon Data="{app:Icon search}" Width="15" Height="15" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <TextBox Grid.Column="1"
+                         x:Name="SearchBox"
+                         Classes="borderless"
+                         Text="{Binding SearchQuery, Mode=TwoWay}"
+                         PlaceholderText="Search"
+                         FontSize="13.5"
+                         VerticalAlignment="Center"
+                         MinHeight="30"
+                         Padding="4,4,2,4"
+                         Margin="4,0,0,0" />
+                <Button Grid.Column="2"
+                        Classes="iconButton small"
+                        Width="26" Height="26" Padding="4"
+                        IsVisible="{Binding HasSearchQuery}"
+                        Command="{Binding ClearSearchCommand}"
+                        ToolTip.Tip="Clear search">
+                    <PathIcon Data="{app:Icon close}" Width="12" Height="12" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Navigation -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,0,14">
+
+                <Button Classes="nav" Classes.selected="{Binding IsMyDaySelected}"
+                        Command="{Binding SelectMyDayCommand}" IsVisible="{Binding ShowMyDay}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit color &amp; background" Command="{Binding EditMyDayAppearanceCommand}" />
+                            <MenuItem Header="{Binding SuggestionsMenuText}" Command="{Binding ToggleSuggestionsCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsMyDaySelected}" IsVisible="{Binding IsMyDaySelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon sun}" Foreground="{Binding SmartMyDayBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="My Day" />
+                    </Grid>
+                </Button>
+
+                <Button Classes="nav" Classes.selected="{Binding IsImportantSelected}"
+                        Command="{Binding SelectImportantCommand}" IsVisible="{Binding ShowImportant}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit color &amp; background" Command="{Binding EditImportantAppearanceCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsImportantSelected}" IsVisible="{Binding IsImportantSelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon star}" Foreground="{Binding SmartImportantBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="Important" />
+                    </Grid>
+                </Button>
+
+                <Button Classes="nav" Classes.selected="{Binding IsPlannedSelected}"
+                        Command="{Binding SelectPlannedCommand}" IsVisible="{Binding ShowPlanned}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit color &amp; background" Command="{Binding EditPlannedAppearanceCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsPlannedSelected}" IsVisible="{Binding IsPlannedSelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon calendar-line}" Foreground="{Binding SmartPlannedBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="Planned" />
+                    </Grid>
+                </Button>
+
+                <Button Classes="nav" Classes.selected="{Binding IsAllSelected}"
+                        Command="{Binding SelectAllCommand}" IsVisible="{Binding ShowAll}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit color &amp; background" Command="{Binding EditAllAppearanceCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsAllSelected}" IsVisible="{Binding IsAllSelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon all}" Foreground="{Binding SmartAllBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="All" />
+                    </Grid>
+                </Button>
+
+                <Button Classes="nav" Classes.selected="{Binding IsAssignedSelected}"
+                        Command="{Binding SelectAssignedCommand}" IsVisible="{Binding ShowAssigned}">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit color &amp; background" Command="{Binding EditAssignedAppearanceCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsAssignedSelected}" IsVisible="{Binding IsAssignedSelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon person}" Foreground="{Binding SmartAssignedBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="Assigned to me" />
+                    </Grid>
+                </Button>
+
+                <!-- Custom lists -->
+                <ItemsControl ItemsSource="{Binding ListItems}" Margin="0,10,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Classes="nav" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Rename list" Command="{Binding EditCommand}" />
+                                        <MenuItem Header="Change icon, color &amp; background" Command="{Binding EditCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="Delete list" Command="{Binding DeleteCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <Grid ColumnDefinitions="3,28,*">
+                                    <Border Classes="navIndicator" Classes.active="{Binding IsSelected}" IsVisible="{Binding IsSelected}" />
+                                    <Border Grid.Column="1" Width="22" Height="22" CornerRadius="6"
+                                            Background="{Binding IconBackground}"
+                                            HorizontalAlignment="Left" VerticalAlignment="Center">
+                                        <PathIcon Data="{Binding IconGeometry}" Width="13" Height="13" Foreground="White" />
+                                    </Border>
+                                    <TextBlock Grid.Column="2" Classes="navLabel" Text="{Binding Name}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,6">
+            <StackPanel>
+                <Button Classes="nav" Command="{Binding OpenNewListCommand}">
+                    <Grid ColumnDefinitions="3,28,*">
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon plus}" Foreground="{DynamicResource AccentTextBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="New list" Foreground="{DynamicResource AccentTextBrush}" />
+                    </Grid>
+                </Button>
+                <Button Classes="nav" Classes.selected="{Binding IsSettingsSelected}" Command="{Binding SelectSettingsCommand}">
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsSettingsSelected}" IsVisible="{Binding IsSettingsSelected}" />
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon settings}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="Settings" />
+                    </Grid>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -7,7 +7,7 @@ using Todoly.Services;
 
 namespace Todoly.Android;
 
-[BroadcastReceiver(Name = "com.CompanyName.Todoly.ReminderBootReceiver", Enabled = true, Exported = true)]
+[BroadcastReceiver(Name = "com.moheshwar.Todoly.ReminderBootReceiver", Enabled = true, Exported = true)]
 [IntentFilter(new[] { Intent.ActionBootCompleted })]
 public sealed class ReminderBootReceiver : BroadcastReceiver
 {

@@ -11,7 +11,7 @@ using Todoly.Services;
 
 namespace Todoly.Android;
 
-[Service(Name = "com.CompanyName.Todoly.ReminderService", Enabled = true, Exported = false)]
+[Service(Name = "com.moheshwar.Todoly.ReminderService", Enabled = true, Exported = false)]
 public sealed class ReminderService : Service
 {
     private const string ChannelId = "task-reminders";

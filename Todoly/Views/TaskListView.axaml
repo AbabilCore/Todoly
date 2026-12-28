@@ -52,6 +52,10 @@
                                           IsVisible="{Binding HasReminder}" ToolTip.Tip="{Binding ReminderText}" />
                                 <PathIcon Classes="metaIcon" Data="{app:Icon repeat}"
                                           IsVisible="{Binding HasRepeat}" ToolTip.Tip="{Binding RepeatText}" />
+                                <TextBlock Classes="metaText" Text="{Binding PriorityText}"
+                                           IsVisible="{Binding HasPriority}" />
+                                <TextBlock Classes="metaText" Text="{Binding GroupText}"
+                                           IsVisible="{Binding HasGroup}" />
                                 <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSteps}">
                                     <PathIcon Classes="metaIcon" Data="{app:Icon all}" />
                                     <TextBlock Classes="metaText" Text="{Binding StepsProgressText}" />

@@ -10,8 +10,9 @@ namespace Todoly.Services;
 
 /// <summary>
 /// Plays a short, synthesized completion chime. Desktop playback uses the OS audio stack
-/// (winmm on Windows, paplay/pw-play/aplay/ffplay on Linux, afplay on macOS). Other platforms
-/// and audio failures are ignored so completing a task never fails because of sound.
+/// (winmm on Windows, paplay/pw-play/aplay/ffplay on Linux, afplay on macOS). Platform heads
+/// can register <see cref="PlatformPlayer"/> for native playback (used on Android); platforms
+/// without a player and audio failures are ignored so completing a task never fails because of sound.
 /// </summary>
 public static class ChimeService
 {
@@ -35,6 +36,12 @@ public static class ChimeService
     private static string? _tempWavPath;
     private static int _linuxPlayerIndex;
 
+    /// <summary>
+    /// Optional platform-specific playback hook receiving the complete in-memory WAV
+    /// (RIFF/WAVE, 44.1 kHz, 16-bit, mono PCM). Platform heads register this during startup.
+    /// </summary>
+    public static Action<byte[]>? PlatformPlayer { get; set; }
+
     /// <summary>Starts playing the completion chime without blocking the caller.</summary>
     public static void PlayCompletion()
     {
@@ -54,6 +61,13 @@ public static class ChimeService
     private static void PlayCompletionCore()
     {
         var wav = CompletionWav.Value;
+
+        var platformPlayer = PlatformPlayer;
+        if (platformPlayer is not null)
+        {
+            platformPlayer(wav);
+            return;
+        }
 
         if (OperatingSystem.IsWindows())
         {

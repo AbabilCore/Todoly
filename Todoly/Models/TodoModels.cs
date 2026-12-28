@@ -15,6 +15,14 @@ public sealed class TodoList : ReactiveObject
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public enum TaskPriority
+{
+    None,
+    Low,
+    Medium,
+    High
+}
+
 public sealed class TodoTask : ReactiveObject
 {
     private string _title = string.Empty;
@@ -28,6 +36,8 @@ public sealed class TodoTask : ReactiveObject
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string ListId { get; set; } = string.Empty;
+    public string GroupName { get; set; } = string.Empty;
+    public TaskPriority Priority { get; set; } = TaskPriority.None;
 
     public string Title
     {

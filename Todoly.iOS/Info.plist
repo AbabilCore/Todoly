@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>AvaloniaTest</string>
+	<string>Todoly</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>moheshwar.AvaloniaTest</string>
 	<key>CFBundleShortVersionString</key>

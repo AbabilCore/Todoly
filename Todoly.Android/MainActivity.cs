@@ -11,7 +11,7 @@ using Todoly.Services;
 namespace Todoly.Android;
 
 [Activity(
-    Label = "Todoly.Android",
+    Label = "Todoly",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

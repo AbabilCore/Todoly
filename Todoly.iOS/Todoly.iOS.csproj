@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ImageAsset Include="Assets.xcassets\AppIcon.appiconset\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Avalonia.iOS" />
   </ItemGroup>
 

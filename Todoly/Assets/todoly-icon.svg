@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>
+    .surface { fill: #d6e3ff; }
+    .ink { fill: #001b3f; }
+    @media (prefers-color-scheme: dark) {
+      .surface { fill: #334865; }
+      .ink { fill: #d6e3ff; }
+    }
+  </style>
+  <rect class="surface" width="24" height="24" rx="7" />
+  <path class="ink" d="m9.5 17.25-5-5 1.75-1.75 3.25 3.25 8.25-8.25L19.5 7.25z" />
+</svg>

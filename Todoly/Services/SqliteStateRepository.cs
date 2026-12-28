@@ -12,7 +12,7 @@ namespace Todoly.Services;
 
 internal static class SqliteStateRepository
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly string[] SampleListIds = { "tasks", "grocery", "work", "personal", "fitness" };
 
@@ -86,6 +86,8 @@ internal static class SqliteStateRepository
                 CompletedAtTicks INTEGER NULL,
                 CreatedAtTicks INTEGER NOT NULL,
                 RepeatKey TEXT NOT NULL,
+                GroupName TEXT NOT NULL DEFAULT '',
+                Priority INTEGER NOT NULL DEFAULT 0,
                 UpdatedAtUtcTicks INTEGER NOT NULL,
                 ContentHash TEXT NOT NULL
             );
@@ -125,14 +127,34 @@ internal static class SqliteStateRepository
                 Key TEXT NOT NULL PRIMARY KEY,
                 Value TEXT NOT NULL
             );
-            PRAGMA user_version = 1;
+            PRAGMA user_version = 2;
             """;
         command.ExecuteNonQuery();
+
+        EnsureTaskColumn(connection, "GroupName", "TEXT NOT NULL DEFAULT ''");
+        EnsureTaskColumn(connection, "Priority", "INTEGER NOT NULL DEFAULT 0");
 
         using var metadata = connection.CreateCommand();
         metadata.CommandText = "INSERT OR IGNORE INTO SyncMetadata(Key, Value) VALUES ('device_id', $id);";
         metadata.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("N"));
         metadata.ExecuteNonQuery();
+    }
+
+    private static void EnsureTaskColumn(SqliteConnection connection, string name, string definition)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA table_info(Tasks);";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), name, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+
+        reader.Dispose();
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE Tasks ADD COLUMN {name} {definition};";
+        alter.ExecuteNonQuery();
     }
 
     private static void MigrateLegacyJson(SqliteConnection connection, string databasePath)
@@ -211,7 +233,7 @@ internal static class SqliteStateRepository
         var tasksById = new Dictionary<string, TodoTask>(StringComparer.Ordinal);
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, ListId, Title, Notes, IsCompleted, IsImportant, IsMyDay, DueDateTicks, ReminderTicks, CompletedAtTicks, CreatedAtTicks, RepeatKey, UpdatedAtUtcTicks FROM Tasks ORDER BY CreatedAtTicks, rowid;";
+            command.CommandText = "SELECT Id, ListId, Title, Notes, IsCompleted, IsImportant, IsMyDay, DueDateTicks, ReminderTicks, CompletedAtTicks, CreatedAtTicks, RepeatKey, UpdatedAtUtcTicks, GroupName, Priority FROM Tasks ORDER BY CreatedAtTicks, rowid;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
@@ -229,7 +251,9 @@ internal static class SqliteStateRepository
                     CompletedAt = NullableLocalDate(reader, 9),
                     CreatedAt = LocalDate(reader.GetInt64(10)),
                     RepeatKey = reader.GetString(11),
-                    UpdatedAtUtc = UtcDate(reader.GetInt64(12))
+                    UpdatedAtUtc = UtcDate(reader.GetInt64(12)),
+                    GroupName = reader.GetString(13),
+                    Priority = (TaskPriority)reader.GetInt32(14)
                 };
                 state.Tasks.Add(task);
                 tasksById.Add(task.Id, task);
@@ -332,20 +356,20 @@ internal static class SqliteStateRepository
         {
             task.Id, task.ListId, task.Title, task.Notes, task.IsCompleted, task.IsImportant, task.IsMyDay,
             DueDate = task.DueDate?.Ticks, Reminder = task.Reminder?.Ticks, CompletedAt = task.CompletedAt?.Ticks,
-            CreatedAt = task.CreatedAt.Ticks, task.RepeatKey,
+            CreatedAt = task.CreatedAt.Ticks, task.RepeatKey, task.GroupName, task.Priority,
             Steps = task.Steps.Select(step => new { step.Id, step.Title, step.IsCompleted }),
             Attachments = task.Attachments.Select(attachment => new { attachment.Id, attachment.FileName, attachment.SizeText })
         });
         task.UpdatedAtUtc = TrackChange(connection, transaction, "Tasks", "Task", task.Id, hash);
         using (var command = CreateCommand(connection, transaction, """
             INSERT INTO Tasks(Id, ListId, Title, Notes, IsCompleted, IsImportant, IsMyDay, DueDateTicks, ReminderTicks,
-                CompletedAtTicks, CreatedAtTicks, RepeatKey, UpdatedAtUtcTicks, ContentHash)
+                CompletedAtTicks, CreatedAtTicks, RepeatKey, UpdatedAtUtcTicks, ContentHash, GroupName, Priority)
             VALUES ($id, $listId, $title, $notes, $completed, $important, $myDay, $due, $reminder, $completedAt,
-                $created, $repeat, $updated, $hash)
+                $created, $repeat, $updated, $hash, $groupName, $priority)
             ON CONFLICT(Id) DO UPDATE SET ListId=$listId, Title=$title, Notes=$notes, IsCompleted=$completed,
                 IsImportant=$important, IsMyDay=$myDay, DueDateTicks=$due, ReminderTicks=$reminder,
                 CompletedAtTicks=$completedAt, CreatedAtTicks=$created, RepeatKey=$repeat,
-                UpdatedAtUtcTicks=$updated, ContentHash=$hash;
+                UpdatedAtUtcTicks=$updated, ContentHash=$hash, GroupName=$groupName, Priority=$priority;
             """))
         {
             command.Parameters.AddWithValue("$id", task.Id);
@@ -360,6 +384,8 @@ internal static class SqliteStateRepository
             AddNullableTicks(command, "$completedAt", task.CompletedAt);
             command.Parameters.AddWithValue("$created", UtcTicks(task.CreatedAt));
             command.Parameters.AddWithValue("$repeat", task.RepeatKey);
+            command.Parameters.AddWithValue("$groupName", task.GroupName);
+            command.Parameters.AddWithValue("$priority", (int)task.Priority);
             command.Parameters.AddWithValue("$updated", UtcTicks(task.UpdatedAtUtc));
             command.Parameters.AddWithValue("$hash", hash);
             command.ExecuteNonQuery();

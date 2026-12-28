@@ -1467,7 +1467,11 @@ public sealed class MainViewModel : ViewModelBase
         _allTaskItems.Where(i => ReferenceEquals(i.OwnerList, list));
 
     private static List<TaskItemViewModel> ActiveSorted(IEnumerable<TaskItemViewModel> items) =>
-        items.Where(i => !i.IsCompleted).OrderBy(i => i.Task.CreatedAt).ThenBy(i => i.Task.Title, StringComparer.OrdinalIgnoreCase).ToList();
+        items.Where(i => !i.IsCompleted)
+            .OrderByDescending(i => i.Task.Priority)
+            .ThenBy(i => i.Task.CreatedAt)
+            .ThenBy(i => i.Task.Title, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
     private static List<TaskItemViewModel> CompletedSorted(IEnumerable<TaskItemViewModel> items) =>
         items.Where(i => i.IsCompleted).OrderByDescending(i => i.Task.CompletedAt ?? i.Task.CreatedAt).ToList();
@@ -1501,10 +1505,24 @@ public sealed class MainViewModel : ViewModelBase
             item.SetShowListName(false);
 
         var active = ActiveSorted(items);
-        if (active.Count > 0)
+        var namedGroups = active
+            .Where(i => !string.IsNullOrWhiteSpace(i.Task.GroupName))
+            .GroupBy(i => i.Task.GroupName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
+        foreach (var namedGroup in namedGroups)
+        {
+            var group = new TaskGroupViewModel(namedGroup.Key, showHeader: true, isCollapsible: true, isExpanded: true,
+                countText: namedGroup.Count().ToString());
+            foreach (var item in namedGroup.OrderByDescending(i => i.Task.Priority).ThenBy(i => i.Task.CreatedAt))
+                group.Tasks.Add(item);
+            Groups.Add(group);
+        }
+
+        var ungrouped = active.Where(i => string.IsNullOrWhiteSpace(i.Task.GroupName)).ToList();
+        if (ungrouped.Count > 0)
         {
             var group = new TaskGroupViewModel("", showHeader: false);
-            foreach (var item in active)
+            foreach (var item in ungrouped)
                 group.Tasks.Add(item);
             Groups.Add(group);
         }

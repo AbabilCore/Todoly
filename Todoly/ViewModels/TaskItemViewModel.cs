@@ -147,6 +147,31 @@ public sealed class TaskItemViewModel : ViewModelBase
         }
     }
 
+    public string GroupName
+    {
+        get => Task.GroupName;
+        set
+        {
+            var next = value?.Trim() ?? string.Empty;
+            if (Task.GroupName == next)
+                return;
+            Task.GroupName = next;
+            HandleLocalChange(TaskChangeKind.General);
+        }
+    }
+
+    public TaskPriority Priority
+    {
+        get => Task.Priority;
+        set
+        {
+            if (Task.Priority == value)
+                return;
+            Task.Priority = value;
+            HandleLocalChange(TaskChangeKind.General);
+        }
+    }
+
     public bool IsMyDay
     {
         get => Task.IsMyDay;
@@ -243,7 +268,13 @@ public sealed class TaskItemViewModel : ViewModelBase
     public bool HasAttachments => Task.Attachments.Count > 0;
     public string AttachmentsSummary => Task.Attachments.Count == 1 ? "1 attachment" : $"{Task.Attachments.Count} attachments";
 
-    public bool HasMeta => HasDueDate || HasReminder || HasRepeat || HasSteps || HasNotes || HasAttachments || ShowListName;
+    public bool HasMeta => HasDueDate || HasReminder || HasRepeat || HasSteps || HasNotes || HasAttachments || ShowListName || HasPriority || HasGroup;
+    public bool HasGroup => !string.IsNullOrWhiteSpace(Task.GroupName);
+    public bool HasPriority => Task.Priority != TaskPriority.None;
+    public string PriorityText => Task.Priority == TaskPriority.None ? string.Empty : Task.Priority.ToString();
+    public string GroupText => Task.GroupName;
+    public static IReadOnlyList<TaskPriority> PriorityOptions { get; } =
+        new[] { TaskPriority.None, TaskPriority.Low, TaskPriority.Medium, TaskPriority.High };
 
     // Action-row labels in the detail pane
     public string MyDayActionText => Task.IsMyDay ? "Added to My Day" : "Add to My Day";

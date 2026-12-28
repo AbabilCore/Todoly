@@ -118,7 +118,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="taskListContent" MaxWidth="900">
+        <StackPanel Classes="taskListContent" MaxWidth="720">
 
             <!-- My Day welcome / all-done note -->
             <Border Classes="card" IsVisible="{Binding ShowMyDayWelcome}" Padding="24,22" Margin="0,4,0,16">

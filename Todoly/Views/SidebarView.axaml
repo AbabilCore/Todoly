@@ -123,7 +123,7 @@
         <Border Grid.Row="2"
                 Classes="sidebarSearch"
                 Margin="16,4,16,10"
-                CornerRadius="6"
+                CornerRadius="4"
                 Background="{DynamicResource CardBackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1">

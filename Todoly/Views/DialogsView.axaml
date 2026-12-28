@@ -47,7 +47,7 @@
                     </ComboBox>
 
                     <!-- Live preview -->
-                    <Border Background="{DynamicResource NoteBackgroundBrush}" CornerRadius="6"
+                    <Border Background="{DynamicResource NoteBackgroundBrush}" CornerRadius="4"
                             Padding="12,10" Margin="0,14,0,2">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Border Width="36" Height="36" CornerRadius="8" Background="{Binding ColorPicker.PreviewColorBrush}">

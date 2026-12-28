@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Todoly.Services;
 using Todoly.ViewModels;
@@ -47,6 +49,7 @@ public partial class MainWindow : Window
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { _trayIcon });
 
         Closing += OnClosing;
+        ActualThemeVariantChanged += (_, _) => ApplyWindowChrome();
         Activated += (_, _) =>
         {
             if (DataContext is MainViewModel viewModel)
@@ -62,6 +65,47 @@ public partial class MainWindow : Window
         _reminderTimer.Tick += (_, _) => CheckReminders();
         _reminderTimer.Start();
     }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        ApplyWindowChrome();
+    }
+
+    // Keep the native Windows title bar in sync with the app theme so light mode
+    // does not show a dark caption bar (WinUI 3 style caption colors on Windows 11).
+    private void ApplyWindowChrome()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var handle = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (handle == IntPtr.Zero)
+            return;
+
+        var dark = ActualThemeVariant == ThemeVariant.Dark;
+        var darkMode = dark ? 1 : 0;
+        _ = DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref darkMode, sizeof(int));
+
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        {
+            var captionColor = dark ? 0x00202020 : 0x00F3F3F3;
+            var textColor = dark ? 0x00F3F3F3 : 0x001A1A1A;
+            var borderColor = captionColor;
+            _ = DwmSetWindowAttribute(handle, DwmwaCaptionColor, ref captionColor, sizeof(int));
+            _ = DwmSetWindowAttribute(handle, DwmwaTextColor, ref textColor, sizeof(int));
+            _ = DwmSetWindowAttribute(handle, DwmwaBorderColor, ref borderColor, sizeof(int));
+            Win32Properties.SetWindowCornerPreference(this, Win32Properties.WindowCornerPreference.Round);
+        }
+    }
+
+    private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaBorderColor = 34;
+    private const int DwmwaCaptionColor = 35;
+    private const int DwmwaTextColor = 36;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {

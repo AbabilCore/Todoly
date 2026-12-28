@@ -107,7 +107,7 @@ public static class AccentService
             ? Mix(accent, Colors.Black, 0.18)
             : Mix(accent, Colors.Black, 0.22));
         dictionary["AccentSoftBrush"] = new SolidColorBrush(isDark
-            ? Mix(accent, Colors.Black, 0.72)
+            ? Mix(accent, Colors.Black, 0.82)
             : Mix(accent, Colors.White, 0.88));
         dictionary["AccentTextBrush"] = new SolidColorBrush(AccentText(accent, isDark));
         dictionary["OnAccentBrush"] = new SolidColorBrush(OnAccent(accent));

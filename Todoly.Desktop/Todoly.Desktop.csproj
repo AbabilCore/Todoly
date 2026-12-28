@@ -20,5 +20,24 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Todoly\Todoly.csproj" />
+    <ProjectReference Include="..\Todoly.McpServer\Todoly.McpServer.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+
+  <Target Name="CopyTodolyMcpServerToDesktopOutput" AfterTargets="Build">
+    <ItemGroup>
+      <TodolyMcpServerOutput Include="..\Todoly.McpServer\bin\$(Configuration)\net11.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TodolyMcpServerOutput)"
+          DestinationFiles="@(TodolyMcpServerOutput->'$(OutDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyTodolyMcpServerToDesktopPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <TodolyMcpServerPublish Include="..\Todoly.McpServer\bin\$(Configuration)\net11.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TodolyMcpServerPublish)"
+          DestinationFiles="@(TodolyMcpServerPublish->'$(PublishDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

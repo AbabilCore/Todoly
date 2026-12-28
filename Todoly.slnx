@@ -1,7 +1,10 @@
 <Solution>
   <Project Path="Todoly.Android/Todoly.Android.csproj" />
   <Project Path="Todoly.Browser/Todoly.Browser.csproj" />
+  <Project Path="Todoly.Cli/Todoly.Cli.csproj" />
+  <Project Path="Todoly.Data/Todoly.Data.csproj" />
   <Project Path="Todoly.Desktop/Todoly.Desktop.csproj" />
   <Project Path="Todoly.iOS/Todoly.iOS.csproj" />
+  <Project Path="Todoly.McpServer/Todoly.McpServer.csproj" />
   <Project Path="Todoly/Todoly.csproj" />
 </Solution>

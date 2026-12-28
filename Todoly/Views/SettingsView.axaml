@@ -164,6 +164,48 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Desktop -->
+                <Border Classes="settingsCard" IsVisible="{Binding IsDesktop}">
+                    <StackPanel>
+                        <TextBlock Text="Desktop" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="Control startup, minimize behavior, and the standalone MCP server."
+                                   FontSize="13" Margin="0,3,0,10" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                            <StackPanel>
+                                <TextBlock Text="MCP server" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{Binding McpServerStatusText}" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="{Binding McpServerButtonText}"
+                                    Command="{Binding ToggleMcpServerCommand}"
+                                    IsEnabled="{Binding CanToggleMcpServer}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource DividerBrush}" />
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                            <StackPanel>
+                                <TextBlock Text="Minimize to tray" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="Hide Todoly in the system tray when minimizing or closing the window" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource DividerBrush}" />
+
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,7">
+                            <StackPanel>
+                                <TextBlock Text="Start with system" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="Launch Todoly automatically when you sign in" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding StartWithSystem, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- Notifications -->
                 <Border Classes="settingsCard">
                     <StackPanel>

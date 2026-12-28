@@ -7,3 +7,28 @@ Following the sunset of Microsoft Todo, I built this due to no known cross-platf
 Feel free to send PRs to make this app better.
 
 Both Human and AI assisted PRs are welcome!
+
+## Desktop TUI and standalone MCP server
+
+`Todoly.Cli` is a pure .NET terminal app (no Avalonia dependency). Run it without arguments for the interactive UI, including My Day, Important, Planned, and All Tasks views, search, task editing, and list browsing. It also supports non-interactive CLI commands for scripts and terminals:
+
+```powershell
+dotnet run --project Todoly.Cli/Todoly.Cli.csproj
+# Direct commands (add --json for machine-readable output)
+dotnet run --project Todoly.Cli/Todoly.Cli.csproj -- tasks --view my-day
+dotnet run --project Todoly.Cli/Todoly.Cli.csproj -- add "Buy groceries" --my-day --important --priority high
+dotnet run --project Todoly.Cli/Todoly.Cli.csproj -- complete TASK_ID
+dotnet run --project Todoly.Cli/Todoly.Cli.csproj -- help
+```
+
+The standalone `Todoly.McpServer` project is separate from the TUI and can run on its own. It supports stdio (the MCP client launches `Todoly.McpServer.dll`) and local Streamable HTTP (`http://127.0.0.1:47821/mcp`). The desktop Settings page and TUI can both start and stop the managed HTTP server. See [MCP setup for VS Code/Copilot, Claude Code/Desktop, Cursor, and other harnesses](docs/MCP_SETUP.md) for configuration examples and troubleshooting.
+
+```powershell
+dotnet run --project Todoly.McpServer/Todoly.McpServer.csproj
+# Or run the managed local HTTP server directly
+dotnet run --project Todoly.McpServer/Todoly.McpServer.csproj -- --http
+```
+
+The MCP server exposes task/list read, search, create, update, completion, and deletion tools. The desktop and TUI share the standalone server binary in their build/publish output. When launching an independently published TUI, publish the MCP server alongside it or set `TODOLY_MCP_SERVER_PATH` to the full path of `Todoly.McpServer.dll` so the TUI can start and stop the service.
+
+The desktop app, TUI, and MCP server share the same local SQLite database. The TUI shows its resolved database path in the header, and the desktop Settings page shows the same path. Set `TODOLY_DATA_DIRECTORY` consistently for all processes to use a separate profile. When the desktop app is already open, task and list changes made by the TUI appear when the desktop window is activated again.

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -49,6 +50,12 @@ public sealed class MainViewModel : ViewModelBase
     private bool _dailySummary;
     private bool _completionChime = true;
     private bool _useSystemAccent;
+    private bool _minimizeToTray = true;
+    private bool _startWithSystem;
+    private bool _mcpServerRunning;
+    private bool _mcpServerManaged;
+    private bool _mcpServerBusy;
+    private string _mcpServerStatusText = "Checking MCP server status...";
 
     private TodoList? _editingList;
     private TaskItemViewModel? _dialogTask;
@@ -114,6 +121,8 @@ public sealed class MainViewModel : ViewModelBase
         _dailySummary = _state.DailySummary;
         _completionChime = _state.CompletionChime;
         _useSystemAccent = _state.UseSystemAccent;
+        _minimizeToTray = _state.MinimizeToTray;
+        _startWithSystem = _state.StartWithSystem;
         _isDark = string.Equals(_state.Theme, "Dark", StringComparison.OrdinalIgnoreCase);
 
         foreach (var list in _lists)
@@ -149,6 +158,7 @@ public sealed class MainViewModel : ViewModelBase
         SetThemeCommand = new RelayCommand<string>(SetTheme);
         CloseDetailsCommand = new RelayCommand(CloseTaskDetails);
         OpenSearchCommand = new RelayCommand(OpenSearch);
+        ToggleMcpServerCommand = new RelayCommand(ToggleMcpServer, () => CanToggleMcpServer);
 
         ListEditorDialog = new ListEditorDialogViewModel(OnListEditorSave);
         ListEditorDialog.PropertyChanged += OnListEditorDialogPropertyChanged;
@@ -181,6 +191,15 @@ public sealed class MainViewModel : ViewModelBase
         if (stateChanged)
             Persist();
         RebuildView();
+        if (IsDesktop)
+            _ = RefreshMcpServerStatusAsync();
+
+        if (IsDesktop && App.StartWithSystemChanged is { } setStartWithSystem)
+        {
+            var startupError = setStartWithSystem(_startWithSystem);
+            if (startupError is not null)
+                ShowToast(startupError);
+        }
     }
 
     private void OnPlatformColorValuesChanged(object? sender, Avalonia.Platform.PlatformColorValues values)
@@ -241,6 +260,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand<string> SetThemeCommand { get; }
     public RelayCommand CloseDetailsCommand { get; }
     public RelayCommand OpenSearchCommand { get; }
+    public RelayCommand ToggleMcpServerCommand { get; }
 
     /// <summary>Raised when the UI should focus the sidebar search box.</summary>
     public event Action? SearchRequested;
@@ -301,6 +321,122 @@ public sealed class MainViewModel : ViewModelBase
 
     public string DataFilePath => StateStore.DataFile;
     public string AppVersionText => "Offline-first task manager";
+    public bool IsDesktop => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
+    public string McpServerStatusText => _mcpServerBusy
+        ? "Updating MCP server..."
+        : _mcpServerRunning
+            ? _mcpServerManaged
+                ? $"Running at {McpServerDefaults.Endpoint}"
+                : "Running, but started outside Todoly and cannot be controlled here."
+            : _mcpServerStatusText;
+    public string McpServerButtonText => _mcpServerRunning
+        ? _mcpServerManaged ? "Stop MCP server" : "MCP server running elsewhere"
+        : "Start MCP server";
+    public bool CanToggleMcpServer => !_mcpServerBusy && (!_mcpServerRunning || _mcpServerManaged);
+
+    public bool MinimizeToTray
+    {
+        get => _minimizeToTray;
+        set
+        {
+            if (_minimizeToTray == value)
+                return;
+            this.RaiseAndSetIfChanged(ref _minimizeToTray, value);
+            _state.MinimizeToTray = value;
+            Persist();
+        }
+    }
+
+    private void ToggleMcpServer() => _ = ToggleMcpServerAsync();
+
+    private async System.Threading.Tasks.Task ToggleMcpServerAsync()
+    {
+        if (!CanToggleMcpServer)
+            return;
+
+        _mcpServerBusy = true;
+        RaiseMcpServerProperties();
+        try
+        {
+            var status = _mcpServerRunning
+                ? await McpServerController.StopAsync()
+                : await McpServerController.StartAsync();
+            ApplyMcpServerStatus(status);
+            ShowToast(status.IsRunning ? "MCP server started" : "MCP server stopped");
+        }
+        catch (Exception exception) when (exception is ArgumentException or System.IO.IOException or UnauthorizedAccessException or
+                                          InvalidOperationException or TimeoutException or System.Net.Http.HttpRequestException or
+                                          System.Threading.Tasks.TaskCanceledException or System.ComponentModel.Win32Exception)
+        {
+            _mcpServerStatusText = $"Could not manage MCP server: {exception.Message}";
+            this.RaisePropertyChanged(nameof(McpServerStatusText));
+            ShowToast(_mcpServerStatusText);
+        }
+        finally
+        {
+            _mcpServerBusy = false;
+            RaiseMcpServerProperties();
+        }
+    }
+
+    private async System.Threading.Tasks.Task RefreshMcpServerStatusAsync()
+    {
+        try
+        {
+            ApplyMcpServerStatus(await McpServerController.GetStatusAsync());
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or
+                                          System.Text.Json.JsonException or System.Net.Http.HttpRequestException or
+                                          System.Threading.Tasks.TaskCanceledException)
+        {
+            _mcpServerStatusText = $"Could not check MCP server status: {exception.Message}";
+            this.RaisePropertyChanged(nameof(McpServerStatusText));
+        }
+    }
+
+    private void ApplyMcpServerStatus(McpServerStatus status)
+    {
+        _mcpServerRunning = status.IsRunning;
+        _mcpServerManaged = status.IsManaged;
+        _mcpServerStatusText = status.IsRunning ? string.Empty : "Stopped. Start the server to connect MCP clients.";
+        RaiseMcpServerProperties();
+    }
+
+    private void RaiseMcpServerProperties()
+    {
+        this.RaisePropertyChanged(nameof(McpServerStatusText));
+        this.RaisePropertyChanged(nameof(McpServerButtonText));
+        this.RaisePropertyChanged(nameof(CanToggleMcpServer));
+        ToggleMcpServerCommand?.RaiseCanExecuteChanged();
+    }
+
+    public bool StartWithSystem
+    {
+        get => _startWithSystem;
+        set
+        {
+            if (_startWithSystem == value)
+                return;
+            if (!IsDesktop || App.StartWithSystemChanged is not { } setStartWithSystem)
+            {
+                ShowToast("System startup settings are unavailable.");
+                this.RaisePropertyChanged(nameof(StartWithSystem));
+                return;
+            }
+
+            var error = setStartWithSystem(value);
+            if (error is not null)
+            {
+                ShowToast(error);
+                this.RaisePropertyChanged(nameof(StartWithSystem));
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _startWithSystem, value);
+            _state.StartWithSystem = value;
+            Persist();
+        }
+    }
 
     public bool ShowMyDay
     {
@@ -1373,6 +1509,37 @@ public sealed class MainViewModel : ViewModelBase
     {
         _state.LastOpenedDate = DateTime.Today.ToString("yyyy-MM-dd");
         StateStore.Save(_state);
+    }
+
+    public void RefreshFromStore()
+    {
+        var storedState = StateStore.Load();
+        var selectedListId = _selectedList?.Id;
+
+        CloseTaskDetails();
+        _state.Lists.Clear();
+        _state.Lists.AddRange(storedState.Lists);
+        _state.Tasks.Clear();
+        _state.Tasks.AddRange(storedState.Tasks);
+
+        _lists.Clear();
+        _lists.AddRange(_state.Lists);
+        EnsureDefaultListId();
+        ListItems.Clear();
+        foreach (var list in _lists)
+            ListItems.Add(new ListNavItemViewModel(list, SelectList, OpenEditList, DeleteList));
+
+        _allTaskItems.Clear();
+        _taskItemsById.Clear();
+        BuildTaskItems();
+
+        _selectedList = selectedListId is null
+            ? null
+            : _lists.FirstOrDefault(list => list.Id == selectedListId);
+        if (_selectedList is null && _selectedSmart is null)
+            _selectedSmart = FirstVisibleSmart() ?? SmartListKind.MyDay;
+
+        RebuildView();
     }
 
     // ----- View construction -----

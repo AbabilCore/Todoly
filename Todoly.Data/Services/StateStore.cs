@@ -15,6 +15,8 @@ public sealed class AppState
     public string Theme { get; set; } = "System";
     public bool UseSystemAccent { get; set; } = true;
     public string LastOpenedDate { get; set; } = string.Empty;
+    public bool MinimizeToTray { get; set; } = true;
+    public bool StartWithSystem { get; set; }
 
     public bool ShowMyDay { get; set; } = true;
     public bool ShowImportant { get; set; } = true;
@@ -37,6 +39,10 @@ public static class StateStore
     {
         get
         {
+            var configuredDirectory = Environment.GetEnvironmentVariable("TODOLY_DATA_DIRECTORY");
+            if (!string.IsNullOrWhiteSpace(configuredDirectory))
+                return Path.GetFullPath(configuredDirectory);
+
             try
             {
                 var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

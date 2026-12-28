@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Todoly.Data\Todoly.Data.csproj" />
+    <ProjectReference Include="..\Todoly.McpServer\Todoly.McpServer.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyTodolyMcpServerToCliOutput" AfterTargets="Build">
+    <ItemGroup>
+      <TodolyMcpServerOutput Include="..\Todoly.McpServer\bin\$(Configuration)\net11.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TodolyMcpServerOutput)"
+          DestinationFiles="@(TodolyMcpServerOutput->'$(OutDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyTodolyMcpServerToCliPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <TodolyMcpServerPublish Include="..\Todoly.McpServer\bin\$(Configuration)\net11.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TodolyMcpServerPublish)"
+          DestinationFiles="@(TodolyMcpServerPublish->'$(PublishDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

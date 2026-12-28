@@ -1,10 +1,27 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using ReactiveUI;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace Todoly.Models;
 
-public sealed class TodoList : ReactiveObject
+public abstract class ObservableModel : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+            return false;
+
+        field = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        return true;
+    }
+}
+
+public sealed class TodoList : ObservableModel
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = string.Empty;
@@ -23,7 +40,7 @@ public enum TaskPriority
     High
 }
 
-public sealed class TodoTask : ReactiveObject
+public sealed class TodoTask : ObservableModel
 {
     private string _title = string.Empty;
     private string _notes = string.Empty;
@@ -42,49 +59,49 @@ public sealed class TodoTask : ReactiveObject
     public string Title
     {
         get => _title;
-        set => this.RaiseAndSetIfChanged(ref _title, value);
+        set => SetProperty(ref _title, value);
     }
 
     public string Notes
     {
         get => _notes;
-        set => this.RaiseAndSetIfChanged(ref _notes, value);
+        set => SetProperty(ref _notes, value);
     }
 
     public bool IsCompleted
     {
         get => _isCompleted;
-        set => this.RaiseAndSetIfChanged(ref _isCompleted, value);
+        set => SetProperty(ref _isCompleted, value);
     }
 
     public bool IsImportant
     {
         get => _isImportant;
-        set => this.RaiseAndSetIfChanged(ref _isImportant, value);
+        set => SetProperty(ref _isImportant, value);
     }
 
     public bool IsMyDay
     {
         get => _isMyDay;
-        set => this.RaiseAndSetIfChanged(ref _isMyDay, value);
+        set => SetProperty(ref _isMyDay, value);
     }
 
     public DateTime? DueDate
     {
         get => _dueDate;
-        set => this.RaiseAndSetIfChanged(ref _dueDate, value);
+        set => SetProperty(ref _dueDate, value);
     }
 
     public DateTime? Reminder
     {
         get => _reminder;
-        set => this.RaiseAndSetIfChanged(ref _reminder, value);
+        set => SetProperty(ref _reminder, value);
     }
 
     public DateTime? CompletedAt
     {
         get => _completedAt;
-        set => this.RaiseAndSetIfChanged(ref _completedAt, value);
+        set => SetProperty(ref _completedAt, value);
     }
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
@@ -97,7 +114,7 @@ public sealed class TodoTask : ReactiveObject
     public ObservableCollection<TaskAttachment> Attachments { get; set; } = new();
 }
 
-public sealed class TodoStep : ReactiveObject
+public sealed class TodoStep : ObservableModel
 {
     private string _title = string.Empty;
     private bool _isCompleted;
@@ -107,13 +124,13 @@ public sealed class TodoStep : ReactiveObject
     public string Title
     {
         get => _title;
-        set => this.RaiseAndSetIfChanged(ref _title, value);
+        set => SetProperty(ref _title, value);
     }
 
     public bool IsCompleted
     {
         get => _isCompleted;
-        set => this.RaiseAndSetIfChanged(ref _isCompleted, value);
+        set => SetProperty(ref _isCompleted, value);
     }
 }
 

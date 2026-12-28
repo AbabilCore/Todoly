@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -5,7 +6,6 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Todoly.Models;
 
 namespace Todoly.Services;
@@ -354,9 +354,20 @@ internal static class SqliteStateRepository
     {
         var hash = Hash(new
         {
-            task.Id, task.ListId, task.Title, task.Notes, task.IsCompleted, task.IsImportant, task.IsMyDay,
-            DueDate = task.DueDate?.Ticks, Reminder = task.Reminder?.Ticks, CompletedAt = task.CompletedAt?.Ticks,
-            CreatedAt = task.CreatedAt.Ticks, task.RepeatKey, task.GroupName, task.Priority,
+            task.Id,
+            task.ListId,
+            task.Title,
+            task.Notes,
+            task.IsCompleted,
+            task.IsImportant,
+            task.IsMyDay,
+            DueDate = task.DueDate?.Ticks,
+            Reminder = task.Reminder?.Ticks,
+            CompletedAt = task.CompletedAt?.Ticks,
+            CreatedAt = task.CreatedAt.Ticks,
+            task.RepeatKey,
+            task.GroupName,
+            task.Priority,
             Steps = task.Steps.Select(step => new { step.Id, step.Title, step.IsCompleted }),
             Attachments = task.Attachments.Select(attachment => new { attachment.Id, attachment.FileName, attachment.SizeText })
         });
@@ -479,6 +490,8 @@ internal static class SqliteStateRepository
         yield return new("Theme", state.Theme);
         yield return new("UseSystemAccent", state.UseSystemAccent.ToString());
         yield return new("LastOpenedDate", state.LastOpenedDate);
+        yield return new("MinimizeToTray", state.MinimizeToTray.ToString());
+        yield return new("StartWithSystem", state.StartWithSystem.ToString());
         yield return new("ShowMyDay", state.ShowMyDay.ToString());
         yield return new("ShowImportant", state.ShowImportant.ToString());
         yield return new("ShowPlanned", state.ShowPlanned.ToString());
@@ -498,6 +511,8 @@ internal static class SqliteStateRepository
             case "Theme": state.Theme = value; break;
             case "UseSystemAccent": state.UseSystemAccent = bool.Parse(value); break;
             case "LastOpenedDate": state.LastOpenedDate = value; break;
+            case "MinimizeToTray": state.MinimizeToTray = bool.Parse(value); break;
+            case "StartWithSystem": state.StartWithSystem = bool.Parse(value); break;
             case "ShowMyDay": state.ShowMyDay = bool.Parse(value); break;
             case "ShowImportant": state.ShowImportant = bool.Parse(value); break;
             case "ShowPlanned": state.ShowPlanned = bool.Parse(value); break;

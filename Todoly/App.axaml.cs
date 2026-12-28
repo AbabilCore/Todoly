@@ -9,6 +9,7 @@ namespace Todoly;
 public partial class App : Application
 {
     public static System.Action<bool>? ReminderNotificationsChanged { get; set; }
+    public static System.Func<bool, string?>? StartWithSystemChanged { get; set; }
 
     public override void Initialize()
     {

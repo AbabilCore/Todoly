@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Todoly.Services;
+using Todoly.ViewModels;
 
 namespace Todoly.Views;
 
@@ -46,9 +47,15 @@ public partial class MainWindow : Window
         TrayIcon.SetIcons(Application.Current!, new TrayIcons { _trayIcon });
 
         Closing += OnClosing;
+        Activated += (_, _) =>
+        {
+            if (DataContext is MainViewModel viewModel)
+                viewModel.RefreshFromStore();
+        };
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == Window.WindowStateProperty && WindowState == WindowState.Minimized)
+            if (e.Property == Window.WindowStateProperty && WindowState == WindowState.Minimized &&
+                DataContext is MainViewModel { MinimizeToTray: true })
                 Hide();
         };
         _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
@@ -64,8 +71,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        e.Cancel = true;
-        Hide();
+        if (DataContext is MainViewModel { MinimizeToTray: true })
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        _reminderTimer.Stop();
     }
 
     private void ShowWindow()

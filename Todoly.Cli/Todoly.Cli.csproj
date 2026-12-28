@@ -22,6 +22,8 @@
     <Copy SourceFiles="@(TodolyMcpServerOutput)"
           DestinationFiles="@(TodolyMcpServerOutput->'$(OutDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(OutDir)todoly-mcp\Todoly.McpServer.dll')"
+           Text="Todoly CLI build must include the bundled MCP server under todoly-mcp." />
   </Target>
 
   <Target Name="CopyTodolyMcpServerToCliPublish" AfterTargets="Publish">
@@ -31,5 +33,7 @@
     <Copy SourceFiles="@(TodolyMcpServerPublish)"
           DestinationFiles="@(TodolyMcpServerPublish->'$(PublishDir)todoly-mcp\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(PublishDir)todoly-mcp\Todoly.McpServer.dll')"
+           Text="Todoly CLI publish must include the bundled MCP server under todoly-mcp." />
   </Target>
 </Project>

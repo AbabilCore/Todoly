@@ -5,7 +5,7 @@ Todoly exposes the same local tasks and lists through two MCP transports:
 - **stdio**: the MCP client starts `Todoly.McpServer` as a child process. Usually the simplest choice for a single client.
 - **Streamable HTTP**: the client connects to `http://127.0.0.1:47821/mcp`. Use this when you want several harnesses to share one server process, or when controlling the server from Todoly Desktop or the TUI.
 
-The MCP server is a separate executable from `Todoly.Cli`; it can be used without starting the TUI. Both transports use the shared Todoly database. If you set `TODOLY_DATA_DIRECTORY`, set it to the same directory for Todoly Desktop, the CLI, and the MCP server.
+The MCP server is a separate executable from `Todoly.Cli`; it can be used without starting the TUI. Building or publishing Todoly CLI or Desktop automatically bundles the server and its dependencies under `todoly-mcp` beside the app, and the in-app MCP controls use that bundle. Both transports use the shared Todoly database. If you set `TODOLY_DATA_DIRECTORY`, set it to the same directory for Todoly Desktop, the CLI, and the MCP server.
 
 ## Build the server
 
@@ -21,7 +21,7 @@ For a Debug build, its DLL is:
 <repository>\Todoly.McpServer\bin\Debug\net11.0\Todoly.McpServer.dll
 ```
 
-Replace `<repository>` in the examples below with the absolute path to your checkout. For a published app, use the absolute path to the published `Todoly.McpServer.dll` instead. `dotnet` must be installed on the machine that runs the server.
+Replace `<repository>` in the standalone build example below with the absolute path to your checkout. For normal use, build or publish Todoly CLI or Desktop: both app outputs automatically bundle the MCP server and all its dependencies under `todoly-mcp`. No separate server download is needed, and the in-app MCP controls launch that bundled server. For an MCP harness using stdio, set its command to `dotnet` and its argument to `<Todoly app folder>\\todoly-mcp\\Todoly.McpServer.dll`. The `dotnet` runtime must be installed on the machine that runs the server.
 
 ## Visual Studio Code and GitHub Copilot
 
@@ -36,7 +36,7 @@ Create or edit `.vscode\mcp.json` in your workspace. Choose **one** transport co
       "type": "stdio",
       "command": "dotnet",
       "args": [
-        "C:\\path\\to\\Todoly.McpServer.dll"
+        "C:\\path\\to\\Todoly\\todoly-mcp\\Todoly.McpServer.dll"
       ]
     }
   }
@@ -65,8 +65,8 @@ Save the file, then use VS Code's **MCP: List Servers** command to start or insp
 Run one of these commands in a terminal. The stdio command registers a process Claude Code launches; the HTTP command registers the already-running local endpoint.
 
 ```powershell
-# stdio
-claude mcp add --transport stdio todoly -- dotnet "C:\path\to\Todoly.McpServer.dll"
+# stdio (use the bundled server from your CLI or Desktop app folder)
+claude mcp add --transport stdio todoly -- dotnet "C:\path\to\Todoly\todoly-mcp\Todoly.McpServer.dll"
 
 # Streamable HTTP (start the server first)
 claude mcp add --transport http todoly http://127.0.0.1:47821/mcp
@@ -84,7 +84,7 @@ Open Claude Desktop's developer settings and choose **Edit Config** (or open `%A
     "todoly": {
       "command": "dotnet",
       "args": [
-        "C:\\path\\to\\Todoly.McpServer.dll"
+        "C:\\path\\to\\Todoly\\todoly-mcp\\Todoly.McpServer.dll"
       ]
     }
   }
@@ -103,7 +103,7 @@ Create or edit `.cursor\mcp.json` in your workspace. Use the stdio entry for a c
     "todoly": {
       "command": "dotnet",
       "args": [
-        "C:\\path\\to\\Todoly.McpServer.dll"
+        "C:\\path\\to\\Todoly\\todoly-mcp\\Todoly.McpServer.dll"
       ]
     }
   }
@@ -128,7 +128,7 @@ Open Cursor's MCP settings and confirm Todoly is enabled and its tools are liste
 
 For other harnesses, use the server's standard transport settings:
 
-- **stdio**: command `dotnet`; one argument, the absolute path to `Todoly.McpServer.dll`.
+- **stdio**: command `dotnet`; one argument, the absolute path to `todoly-mcp\\Todoly.McpServer.dll` inside the CLI or Desktop app folder.
 - **Streamable HTTP**: URL `http://127.0.0.1:47821/mcp`; start the HTTP server before connecting.
 
 A minimal stdio config generally has a command plus an argument array. A minimal HTTP config generally has a URL and identifies the transport as HTTP/Streamable HTTP. Follow the harness's MCP configuration documentation for its exact field names and config location.

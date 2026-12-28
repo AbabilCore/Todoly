@@ -169,14 +169,11 @@
                         </Grid>
                     </Button>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,4">
-                        <TextBlock Classes="detailActionLabel" Text="Group" VerticalAlignment="Center" Margin="2,0,12,0" />
-                        <TextBox Grid.Column="1" Classes="borderless" Text="{Binding GroupName, Mode=TwoWay}"
-                                 PlaceholderText="Add a group" FontSize="14" Padding="6,6" />
-                        <ComboBox Grid.Column="2" MinWidth="110" Margin="8,0,0,0"
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,4">
+                        <TextBlock Classes="detailActionLabel" Text="Priority" VerticalAlignment="Center" Margin="2,0,12,0" />
+                        <ComboBox Grid.Column="1" MinWidth="110"
                                   ItemsSource="{Binding PriorityOptions}"
-                                  SelectedItem="{Binding Priority, Mode=TwoWay}"
-                                  ToolTip.Tip="Priority" />
+                                  SelectedItem="{Binding Priority, Mode=TwoWay}" />
                     </Grid>
 
                     <Button Classes="rowButton detailAction"

@@ -127,6 +127,7 @@ public sealed class MainViewModel : ViewModelBase
 
         foreach (var list in _lists)
             ListItems.Add(new ListNavItemViewModel(list, SelectList, OpenEditList, DeleteList));
+        RefreshSidebarGroups();
 
         BuildTaskItems();
 
@@ -141,6 +142,7 @@ public sealed class MainViewModel : ViewModelBase
         SelectAssignedCommand = new RelayCommand(() => SelectSmart(SmartListKind.Assigned));
         SelectSettingsCommand = new RelayCommand(SelectSettings);
         OpenNewListCommand = new RelayCommand(OpenNewList);
+        NewGroupCommand = new RelayCommand(CreateListGroup);
         OpenEditListCommand = new RelayCommand(OpenEditList);
         OpenEditSmartAppearanceCommand = new RelayCommand(OpenEditSmartAppearance);
         EditMyDayAppearanceCommand = new RelayCommand(() => OpenSmartAppearance(SmartListKind.MyDay));
@@ -229,6 +231,8 @@ public sealed class MainViewModel : ViewModelBase
     // ----- Collections -----
 
     public ObservableCollection<ListNavItemViewModel> ListItems { get; } = new();
+    public ObservableCollection<ListNavItemViewModel> UngroupedListItems { get; } = new();
+    public ObservableCollection<ListGroupViewModel> ListGroups { get; } = new();
     public ObservableCollection<TaskGroupViewModel> Groups { get; } = new();
     public ObservableCollection<TaskItemViewModel> Suggestions { get; } = new();
     public IReadOnlyList<TodoList> AllLists => _lists;
@@ -243,6 +247,7 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand SelectAssignedCommand { get; }
     public RelayCommand SelectSettingsCommand { get; }
     public RelayCommand OpenNewListCommand { get; }
+    public RelayCommand NewGroupCommand { get; }
     public RelayCommand OpenEditListCommand { get; }
     public RelayCommand OpenEditSmartAppearanceCommand { get; }
     public RelayCommand EditMyDayAppearanceCommand { get; }
@@ -1231,11 +1236,202 @@ public sealed class MainViewModel : ViewModelBase
 
     // ----- List editing / deletion -----
 
-    private void OpenNewList()
+    public void HandleSidebarDrop(string draggedItem, object? targetItem)
+    {
+        var parts = draggedItem.Split('|', 2);
+        if (parts.Length != 2)
+            return;
+
+        if (parts[0] == "group" && targetItem is ListGroupViewModel targetGroup)
+        {
+            ReorderListGroup(parts[1], targetGroup.Group.Id);
+            return;
+        }
+
+        if (parts[0] != "list")
+            return;
+
+        var sourceList = _lists.FirstOrDefault(list => list.Id == parts[1]);
+        if (sourceList is null)
+            return;
+
+        switch (targetItem)
+        {
+            case ListGroupViewModel groupTarget:
+                MoveListToGroup(sourceList, groupTarget.Group.Id, null);
+                break;
+            case ListNavItemViewModel listTarget:
+                MoveListToGroup(sourceList, listTarget.List.GroupId, listTarget.List.Id);
+                break;
+            case MainViewModel:
+                MoveListToGroup(sourceList, string.Empty, null);
+                break;
+        }
+    }
+
+    private void MoveListToGroup(TodoList source, string groupId, string? beforeListId)
+    {
+        if (source.GroupId == groupId && (beforeListId is null || source.Id == beforeListId))
+            return;
+
+        var oldGroupId = source.GroupId;
+        source.GroupId = groupId;
+        var destination = _lists.Where(list => list.GroupId == groupId && list.Id != source.Id)
+            .OrderBy(list => list.SortOrder).ThenBy(list => list.CreatedAt).ToList();
+        var insertIndex = beforeListId is null
+            ? destination.Count
+            : destination.FindIndex(list => list.Id == beforeListId);
+        if (insertIndex < 0)
+            insertIndex = destination.Count;
+        destination.Insert(insertIndex, source);
+        for (var index = 0; index < destination.Count; index++)
+            destination[index].SortOrder = index;
+
+        var previousGroupLists = _lists.Where(list => list.GroupId == oldGroupId && list.Id != source.Id)
+            .OrderBy(list => list.SortOrder).ThenBy(list => list.CreatedAt).ToList();
+        for (var index = 0; index < previousGroupLists.Count; index++)
+            previousGroupLists[index].SortOrder = index;
+
+        RefreshSidebarGroups();
+        Persist();
+    }
+
+    private void ReorderListGroup(string sourceId, string targetId)
+    {
+        if (sourceId == targetId)
+            return;
+
+        var groups = _state.ListGroups.OrderBy(group => group.SortOrder).ThenBy(group => group.CreatedAt).ToList();
+        var sourceIndex = groups.FindIndex(group => group.Id == sourceId);
+        var targetIndex = groups.FindIndex(group => group.Id == targetId);
+        if (sourceIndex < 0 || targetIndex < 0)
+            return;
+
+        var source = groups[sourceIndex];
+        groups.RemoveAt(sourceIndex);
+        targetIndex = groups.FindIndex(group => group.Id == targetId);
+        groups.Insert(targetIndex, source);
+        for (var index = 0; index < groups.Count; index++)
+            groups[index].SortOrder = index;
+
+        RefreshSidebarGroups();
+        Persist();
+    }
+
+    private void OpenNewList() => OpenNewList(string.Empty);
+
+    private void OpenNewList(string groupId)
     {
         CollapseSidebarForCompact();
         _editingList = null;
-        ListEditorDialog.OpenCreate();
+        ListEditorDialog.OpenCreate(_state.ListGroups, groupId);
+    }
+
+    private void CreateListGroup()
+    {
+        var name = "New group";
+        var suffix = 2;
+        while (_state.ListGroups.Any(group => string.Equals(group.Name, name, StringComparison.OrdinalIgnoreCase)))
+            name = $"New group {suffix++}";
+
+        var group = new TodoListGroup { Name = name, SortOrder = _state.ListGroups.Count, CreatedAt = DateTime.Now };
+        _state.ListGroups.Add(group);
+        RefreshSidebarGroups(group.Id);
+        Persist();
+    }
+
+    private void RefreshSidebarGroups(string? editingGroupId = null)
+    {
+        UngroupedListItems.Clear();
+        ListGroups.Clear();
+
+        foreach (var group in _state.ListGroups.OrderBy(group => group.SortOrder).ThenBy(group => group.CreatedAt))
+        {
+            var groupViewModel = new ListGroupViewModel(
+                group,
+                string.Equals(group.Id, editingGroupId, StringComparison.Ordinal),
+                viewModel =>
+                {
+                    group.IsCollapsed = !group.IsCollapsed;
+                    viewModel.RefreshExpanded();
+                    Persist();
+                },
+                CommitListGroupName,
+                viewModel => DeleteListGroup(viewModel.Group),
+                viewModel => OpenNewList(viewModel.Group.Id));
+
+            foreach (var listItem in ListItems.Where(item => item.List.GroupId == group.Id)
+                         .OrderBy(item => item.List.SortOrder).ThenBy(item => item.List.CreatedAt))
+                groupViewModel.Lists.Add(listItem);
+            ListGroups.Add(groupViewModel);
+        }
+
+        var validGroupIds = _state.ListGroups.Select(group => group.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var listItem in ListItems)
+        {
+            if (!validGroupIds.Contains(listItem.List.GroupId))
+            {
+                listItem.List.GroupId = string.Empty;
+                UngroupedListItems.Add(listItem);
+            }
+        }
+
+        var orderedUngrouped = UngroupedListItems.OrderBy(item => item.List.SortOrder)
+            .ThenBy(item => item.List.CreatedAt).ToList();
+        UngroupedListItems.Clear();
+        foreach (var item in orderedUngrouped)
+            UngroupedListItems.Add(item);
+    }
+
+    private void CommitListGroupName(ListGroupViewModel groupViewModel)
+    {
+        if (!groupViewModel.IsEditingName)
+        {
+            groupViewModel.BeginRename();
+            return;
+        }
+
+        var name = groupViewModel.NameDraft.Trim();
+        if (name.Length == 0)
+        {
+            groupViewModel.CancelRename();
+            ShowToast("A group needs a name");
+            return;
+        }
+        if (name.Length > 60)
+            name = name[..60];
+        if (_state.ListGroups.Any(group => group.Id != groupViewModel.Group.Id &&
+                string.Equals(group.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            groupViewModel.CancelRename();
+            ShowToast("A group with that name already exists");
+            return;
+        }
+
+        groupViewModel.FinishRename(name);
+        Persist();
+    }
+
+    private void DeleteListGroup(TodoListGroup group)
+    {
+        if (!_state.ListGroups.Contains(group))
+            return;
+
+        var listCount = _lists.Count(list => list.GroupId == group.Id);
+        var message = listCount == 0
+            ? $"Delete “{group.Name}”?"
+            : $"Delete “{group.Name}”? Its {listCount} {(listCount == 1 ? "list will" : "lists will")} remain and move out of the group.";
+        ConfirmDialog.Open("Delete group?", message, "Delete group", () => DeleteListGroupCore(group));
+    }
+
+    private void DeleteListGroupCore(TodoListGroup group)
+    {
+        foreach (var list in _lists.Where(list => list.GroupId == group.Id))
+            list.GroupId = string.Empty;
+        _state.ListGroups.Remove(group);
+        RefreshSidebarGroups();
+        Persist();
+        ShowToast("Group deleted");
     }
 
     private void OpenEditSmartAppearance()
@@ -1323,7 +1519,7 @@ public sealed class MainViewModel : ViewModelBase
             return;
         CollapseSidebarForCompact();
         _editingList = list;
-        ListEditorDialog.OpenEdit(list);
+        ListEditorDialog.OpenEdit(list, _state.ListGroups);
     }
 
     private void OnListEditorDialogPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1338,6 +1534,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             var list = _editingList;
             list.Name = draft.Name;
+            list.GroupId = draft.GroupId;
             list.ColorKey = draft.ColorKey;
             list.IconKey = draft.IconKey;
             list.BackgroundImagePath = draft.BackgroundImagePath;
@@ -1346,6 +1543,7 @@ public sealed class MainViewModel : ViewModelBase
 
             var nav = ListItems.FirstOrDefault(n => ReferenceEquals(n.List, list));
             nav?.Refresh();
+            RefreshSidebarGroups();
             foreach (var item in _allTaskItems.Where(i => ReferenceEquals(i.OwnerList, list)))
                 item.RefreshAll();
             Persist();
@@ -1356,6 +1554,8 @@ public sealed class MainViewModel : ViewModelBase
         var newList = new TodoList
         {
             Name = draft.Name,
+            GroupId = draft.GroupId,
+            SortOrder = _lists.Count(list => list.GroupId == draft.GroupId),
             ColorKey = draft.ColorKey,
             IconKey = draft.IconKey,
             BackgroundImagePath = draft.BackgroundImagePath,
@@ -1364,6 +1564,7 @@ public sealed class MainViewModel : ViewModelBase
         _state.Lists.Add(newList);
         _lists.Add(newList);
         ListItems.Add(new ListNavItemViewModel(newList, SelectList, OpenEditList, DeleteList));
+        RefreshSidebarGroups();
         ListEditorDialog.Close();
         Persist();
         SelectList(newList);
@@ -1413,6 +1614,7 @@ public sealed class MainViewModel : ViewModelBase
         var nav = ListItems.FirstOrDefault(n => ReferenceEquals(n.List, list));
         if (nav is not null)
             ListItems.Remove(nav);
+        RefreshSidebarGroups();
 
         _lists.Remove(list);
         _state.Lists.Remove(list);
@@ -1517,6 +1719,8 @@ public sealed class MainViewModel : ViewModelBase
         var selectedListId = _selectedList?.Id;
 
         CloseTaskDetails();
+        _state.ListGroups.Clear();
+        _state.ListGroups.AddRange(storedState.ListGroups);
         _state.Lists.Clear();
         _state.Lists.AddRange(storedState.Lists);
         _state.Tasks.Clear();
@@ -1528,6 +1732,7 @@ public sealed class MainViewModel : ViewModelBase
         ListItems.Clear();
         foreach (var list in _lists)
             ListItems.Add(new ListNavItemViewModel(list, SelectList, OpenEditList, DeleteList));
+        RefreshSidebarGroups();
 
         _allTaskItems.Clear();
         _taskItemsById.Clear();
@@ -1672,24 +1877,10 @@ public sealed class MainViewModel : ViewModelBase
             item.SetShowListName(false);
 
         var active = ActiveSorted(items);
-        var namedGroups = active
-            .Where(i => !string.IsNullOrWhiteSpace(i.Task.GroupName))
-            .GroupBy(i => i.Task.GroupName.Trim(), StringComparer.OrdinalIgnoreCase)
-            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-        foreach (var namedGroup in namedGroups)
-        {
-            var group = new TaskGroupViewModel(namedGroup.Key, showHeader: true, isCollapsible: true, isExpanded: true,
-                countText: namedGroup.Count().ToString());
-            foreach (var item in namedGroup.OrderByDescending(i => i.Task.Priority).ThenBy(i => i.Task.CreatedAt))
-                group.Tasks.Add(item);
-            Groups.Add(group);
-        }
-
-        var ungrouped = active.Where(i => string.IsNullOrWhiteSpace(i.Task.GroupName)).ToList();
-        if (ungrouped.Count > 0)
+        if (active.Count > 0)
         {
             var group = new TaskGroupViewModel("", showHeader: false);
-            foreach (var item in ungrouped)
+            foreach (var item in active)
                 group.Tasks.Add(item);
             Groups.Add(group);
         }

@@ -12,7 +12,7 @@ namespace Todoly.Services;
 
 internal static class SqliteStateRepository
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 4;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly string[] SampleListIds = { "tasks", "grocery", "work", "personal", "fitness" };
 
@@ -63,9 +63,20 @@ internal static class SqliteStateRepository
                 Key TEXT NOT NULL PRIMARY KEY,
                 Value TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS ListGroups (
+                Id TEXT NOT NULL PRIMARY KEY,
+                Name TEXT NOT NULL,
+                SortOrder INTEGER NOT NULL DEFAULT 0,
+                IsCollapsed INTEGER NOT NULL,
+                CreatedAtTicks INTEGER NOT NULL,
+                UpdatedAtUtcTicks INTEGER NOT NULL,
+                ContentHash TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS Lists (
                 Id TEXT NOT NULL PRIMARY KEY,
                 Name TEXT NOT NULL,
+                GroupId TEXT NOT NULL DEFAULT '',
+                SortOrder INTEGER NOT NULL DEFAULT 0,
                 ColorKey TEXT NOT NULL,
                 IconKey TEXT NOT NULL,
                 BackgroundImagePath TEXT NOT NULL,
@@ -127,12 +138,15 @@ internal static class SqliteStateRepository
                 Key TEXT NOT NULL PRIMARY KEY,
                 Value TEXT NOT NULL
             );
-            PRAGMA user_version = 2;
+            PRAGMA user_version = 4;
             """;
         command.ExecuteNonQuery();
 
         EnsureTaskColumn(connection, "GroupName", "TEXT NOT NULL DEFAULT ''");
         EnsureTaskColumn(connection, "Priority", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "Lists", "GroupId", "TEXT NOT NULL DEFAULT ''");
+        EnsureColumn(connection, "Lists", "SortOrder", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn(connection, "ListGroups", "SortOrder", "INTEGER NOT NULL DEFAULT 0");
 
         using var metadata = connection.CreateCommand();
         metadata.CommandText = "INSERT OR IGNORE INTO SyncMetadata(Key, Value) VALUES ('device_id', $id);";
@@ -140,10 +154,13 @@ internal static class SqliteStateRepository
         metadata.ExecuteNonQuery();
     }
 
-    private static void EnsureTaskColumn(SqliteConnection connection, string name, string definition)
+    private static void EnsureTaskColumn(SqliteConnection connection, string name, string definition) =>
+        EnsureColumn(connection, "Tasks", name, definition);
+
+    private static void EnsureColumn(SqliteConnection connection, string table, string name, string definition)
     {
         using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA table_info(Tasks);";
+        command.CommandText = $"PRAGMA table_info({table});";
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -153,7 +170,7 @@ internal static class SqliteStateRepository
 
         reader.Dispose();
         using var alter = connection.CreateCommand();
-        alter.CommandText = $"ALTER TABLE Tasks ADD COLUMN {name} {definition};";
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {name} {definition};";
         alter.ExecuteNonQuery();
     }
 
@@ -215,18 +232,36 @@ internal static class SqliteStateRepository
 
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT Id, Name, ColorKey, IconKey, BackgroundImagePath, CreatedAtTicks, UpdatedAtUtcTicks FROM Lists ORDER BY CreatedAtTicks, rowid;";
+            command.CommandText = "SELECT Id, Name, SortOrder, IsCollapsed, CreatedAtTicks, UpdatedAtUtcTicks FROM ListGroups ORDER BY SortOrder, CreatedAtTicks, rowid;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                state.ListGroups.Add(new TodoListGroup
+                {
+                    Id = reader.GetString(0),
+                    Name = reader.GetString(1),
+                    SortOrder = reader.GetInt32(2),
+                    IsCollapsed = reader.GetBoolean(3),
+                    CreatedAt = LocalDate(reader.GetInt64(4)),
+                    UpdatedAtUtc = UtcDate(reader.GetInt64(5))
+                });
+        }
+
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT Id, Name, GroupId, SortOrder, ColorKey, IconKey, BackgroundImagePath, CreatedAtTicks, UpdatedAtUtcTicks FROM Lists ORDER BY SortOrder, CreatedAtTicks, rowid;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
                 state.Lists.Add(new TodoList
                 {
                     Id = reader.GetString(0),
                     Name = reader.GetString(1),
-                    ColorKey = reader.GetString(2),
-                    IconKey = reader.GetString(3),
-                    BackgroundImagePath = reader.GetString(4),
-                    CreatedAt = LocalDate(reader.GetInt64(5)),
-                    UpdatedAtUtc = UtcDate(reader.GetInt64(6))
+                    GroupId = reader.GetString(2),
+                    SortOrder = reader.GetInt32(3),
+                    ColorKey = reader.GetString(4),
+                    IconKey = reader.GetString(5),
+                    BackgroundImagePath = reader.GetString(6),
+                    CreatedAt = LocalDate(reader.GetInt64(7)),
+                    UpdatedAtUtc = UtcDate(reader.GetInt64(8))
                 });
         }
 
@@ -301,7 +336,10 @@ internal static class SqliteStateRepository
     {
         TrackDeletedEntities(connection, transaction, "Tasks", "Task", state.Tasks.Select(task => task.Id));
         TrackDeletedEntities(connection, transaction, "Lists", "List", state.Lists.Select(list => list.Id));
+        TrackDeletedEntities(connection, transaction, "ListGroups", "ListGroup", state.ListGroups.Select(group => group.Id));
 
+        foreach (var group in state.ListGroups)
+            SaveListGroup(connection, transaction, group);
         foreach (var list in state.Lists)
             SaveList(connection, transaction, list);
         foreach (var task in state.Tasks)
@@ -329,18 +367,40 @@ internal static class SqliteStateRepository
         }
     }
 
+    private static void SaveListGroup(SqliteConnection connection, SqliteTransaction transaction, TodoListGroup group)
+    {
+        var hash = Hash(new { group.Id, group.Name, group.SortOrder, group.IsCollapsed, CreatedAt = group.CreatedAt.Ticks });
+        group.UpdatedAtUtc = TrackChange(connection, transaction, "ListGroups", "ListGroup", group.Id, hash);
+        using var command = CreateCommand(connection, transaction, """
+            INSERT INTO ListGroups(Id, Name, SortOrder, IsCollapsed, CreatedAtTicks, UpdatedAtUtcTicks, ContentHash)
+            VALUES ($id, $name, $sortOrder, $collapsed, $created, $updated, $hash)
+            ON CONFLICT(Id) DO UPDATE SET Name=$name, SortOrder=$sortOrder, IsCollapsed=$collapsed, CreatedAtTicks=$created,
+                UpdatedAtUtcTicks=$updated, ContentHash=$hash;
+            """);
+        command.Parameters.AddWithValue("$id", group.Id);
+        command.Parameters.AddWithValue("$name", group.Name);
+        command.Parameters.AddWithValue("$sortOrder", group.SortOrder);
+        command.Parameters.AddWithValue("$collapsed", group.IsCollapsed);
+        command.Parameters.AddWithValue("$created", UtcTicks(group.CreatedAt));
+        command.Parameters.AddWithValue("$updated", UtcTicks(group.UpdatedAtUtc));
+        command.Parameters.AddWithValue("$hash", hash);
+        command.ExecuteNonQuery();
+    }
+
     private static void SaveList(SqliteConnection connection, SqliteTransaction transaction, TodoList list)
     {
-        var hash = Hash(new { list.Id, list.Name, list.ColorKey, list.IconKey, list.BackgroundImagePath, CreatedAt = list.CreatedAt.Ticks });
+        var hash = Hash(new { list.Id, list.Name, list.GroupId, list.SortOrder, list.ColorKey, list.IconKey, list.BackgroundImagePath, CreatedAt = list.CreatedAt.Ticks });
         list.UpdatedAtUtc = TrackChange(connection, transaction, "Lists", "List", list.Id, hash);
         using var command = CreateCommand(connection, transaction, """
-            INSERT INTO Lists(Id, Name, ColorKey, IconKey, BackgroundImagePath, CreatedAtTicks, UpdatedAtUtcTicks, ContentHash)
-            VALUES ($id, $name, $color, $icon, $background, $created, $updated, $hash)
-            ON CONFLICT(Id) DO UPDATE SET Name=$name, ColorKey=$color, IconKey=$icon,
+            INSERT INTO Lists(Id, Name, GroupId, SortOrder, ColorKey, IconKey, BackgroundImagePath, CreatedAtTicks, UpdatedAtUtcTicks, ContentHash)
+            VALUES ($id, $name, $groupId, $sortOrder, $color, $icon, $background, $created, $updated, $hash)
+            ON CONFLICT(Id) DO UPDATE SET Name=$name, GroupId=$groupId, SortOrder=$sortOrder, ColorKey=$color, IconKey=$icon,
                 BackgroundImagePath=$background, CreatedAtTicks=$created, UpdatedAtUtcTicks=$updated, ContentHash=$hash;
             """);
         command.Parameters.AddWithValue("$id", list.Id);
         command.Parameters.AddWithValue("$name", list.Name);
+        command.Parameters.AddWithValue("$groupId", list.GroupId);
+        command.Parameters.AddWithValue("$sortOrder", list.SortOrder);
         command.Parameters.AddWithValue("$color", list.ColorKey);
         command.Parameters.AddWithValue("$icon", list.IconKey);
         command.Parameters.AddWithValue("$background", list.BackgroundImagePath);

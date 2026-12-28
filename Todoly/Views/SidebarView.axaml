@@ -2,7 +2,74 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="using:Todoly"
              x:Class="Todoly.Views.SidebarView"
-             x:CompileBindings="False">
+             x:CompileBindings="False"
+             DragDrop.AllowDrop="True">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SidebarListItemTemplate">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Grid.Column="0" Classes="nav" Classes.selected="{Binding IsSelected}"
+                        Command="{Binding SelectCommand}">
+                    <Grid ColumnDefinitions="3,28,*">
+                        <Border Classes="navIndicator" Classes.active="{Binding IsSelected}" IsVisible="{Binding IsSelected}" />
+                        <Border Grid.Column="1" Width="22" Height="22" CornerRadius="6"
+                                Background="{Binding IconBackground}"
+                                HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <PathIcon Data="{Binding IconGeometry}" Width="13" Height="13" Foreground="White" />
+                        </Border>
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="{Binding Name}" />
+                    </Grid>
+                </Button>
+                <Button Grid.Column="1" Classes="iconButton small" VerticalAlignment="Center"
+                        ToolTip.Tip="List options">
+                    <PathIcon Data="{app:Icon dots-horizontal}" Width="14" Height="14" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="modernMenuPresenter">
+                            <MenuItem Header="Rename list / change appearance" Command="{Binding EditCommand}" />
+                            <MenuItem Header="Move to group…" Command="{Binding EditCommand}" />
+                            <Separator />
+                            <MenuItem Header="Delete list" Command="{Binding DeleteCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="SidebarListGroupTemplate">
+            <StackPanel Margin="0,2,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Button Grid.Column="0" Classes="nav"
+                            Command="{Binding ToggleExpandedCommand}"
+                            IsVisible="{Binding !IsEditingName}">
+                        <Grid ColumnDefinitions="3,22,*,Auto">
+                            <PathIcon Grid.Column="1" Data="{Binding ChevronGeometry}" Width="14" Height="14"
+                                      Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Classes="navLabel" Text="{Binding Name}" />
+                            <TextBlock Grid.Column="3" Classes="metaText" Text="{Binding ListCountText}"
+                                       Margin="6,0,8,0" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                    <TextBox Grid.Column="0" Classes="borderless"
+                             Text="{Binding NameDraft, Mode=TwoWay}"
+                             IsVisible="{Binding IsEditingName}" VerticalAlignment="Center"
+                             Margin="6,0,8,0" Padding="6,6" MaxLength="60"
+                             Loaded="GroupNameBox_Loaded" KeyDown="GroupNameBox_KeyDown" />
+                    <Button Grid.Column="1" Classes="iconButton small" VerticalAlignment="Center"
+                            IsVisible="{Binding !IsEditingName}" ToolTip.Tip="Group options">
+                        <PathIcon Data="{app:Icon dots-horizontal}" Width="14" Height="14" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="modernMenuPresenter">
+                                <MenuItem Header="New list in group" Command="{Binding NewListCommand}" />
+                                <MenuItem Header="Rename group" Command="{Binding RenameCommand}" />
+                                <Separator />
+                                <MenuItem Header="Delete group" Command="{Binding DeleteCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Lists}" ItemTemplate="{StaticResource SidebarListItemTemplate}"
+                              IsVisible="{Binding IsExpanded}" Margin="14,0,0,0" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid Background="{DynamicResource SidebarBackgroundBrush}" RowDefinitions="Auto,Auto,Auto,*,Auto">
 
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="16,14,12,8">
@@ -158,32 +225,13 @@
                     </Grid>
                 </Button>
 
-                <!-- Custom lists -->
-                <ItemsControl ItemsSource="{Binding ListItems}" Margin="0,10,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Classes="nav" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}">
-                                <Button.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem Header="Rename list" Command="{Binding EditCommand}" />
-                                        <MenuItem Header="Change icon, color &amp; background" Command="{Binding EditCommand}" />
-                                        <Separator />
-                                        <MenuItem Header="Delete list" Command="{Binding DeleteCommand}" />
-                                    </ContextMenu>
-                                </Button.ContextMenu>
-                                <Grid ColumnDefinitions="3,28,*">
-                                    <Border Classes="navIndicator" Classes.active="{Binding IsSelected}" IsVisible="{Binding IsSelected}" />
-                                    <Border Grid.Column="1" Width="22" Height="22" CornerRadius="6"
-                                            Background="{Binding IconBackground}"
-                                            HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <PathIcon Data="{Binding IconGeometry}" Width="13" Height="13" Foreground="White" />
-                                    </Border>
-                                    <TextBlock Grid.Column="2" Classes="navLabel" Text="{Binding Name}" />
-                                </Grid>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <!-- Lists outside groups -->
+                <ItemsControl ItemsSource="{Binding UngroupedListItems}"
+                              ItemTemplate="{StaticResource SidebarListItemTemplate}" Margin="0,10,0,0" />
+
+                <!-- Groups of lists -->
+                <ItemsControl ItemsSource="{Binding ListGroups}"
+                              ItemTemplate="{StaticResource SidebarListGroupTemplate}" Margin="0,4,0,0" />
             </StackPanel>
         </ScrollViewer>
 
@@ -194,6 +242,12 @@
                     <Grid ColumnDefinitions="3,28,*">
                         <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon plus}" Foreground="{DynamicResource AccentTextBrush}" />
                         <TextBlock Grid.Column="2" Classes="navLabel" Text="New list" Foreground="{DynamicResource AccentTextBrush}" />
+                    </Grid>
+                </Button>
+                <Button Classes="nav" Command="{Binding NewGroupCommand}">
+                    <Grid ColumnDefinitions="3,28,*">
+                        <PathIcon Grid.Column="1" Classes="navIcon" Data="{app:Icon folder}" Foreground="{DynamicResource AccentTextBrush}" />
+                        <TextBlock Grid.Column="2" Classes="navLabel" Text="New group" Foreground="{DynamicResource AccentTextBrush}" />
                     </Grid>
                 </Button>
                 <Button Classes="nav" Classes.selected="{Binding IsSettingsSelected}" Command="{Binding SelectSettingsCommand}">

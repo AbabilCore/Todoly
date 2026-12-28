@@ -47,6 +47,91 @@ public sealed class ListNavItemViewModel : ViewModelBase
     }
 }
 
+public sealed class ListGroupViewModel : ViewModelBase
+{
+    private bool _isEditingName;
+    private string _nameDraft;
+    private readonly Action<ListGroupViewModel> _onToggle;
+    private readonly Action<ListGroupViewModel> _onRename;
+    private readonly Action<ListGroupViewModel> _onDelete;
+    private readonly Action<ListGroupViewModel> _onNewList;
+
+    public ListGroupViewModel(
+        TodoListGroup group,
+        bool beginEditing,
+        Action<ListGroupViewModel> onToggle,
+        Action<ListGroupViewModel> onRename,
+        Action<ListGroupViewModel> onDelete,
+        Action<ListGroupViewModel> onNewList)
+    {
+        Group = group;
+        _nameDraft = group.Name;
+        _onToggle = onToggle;
+        _onRename = onRename;
+        _onDelete = onDelete;
+        _onNewList = onNewList;
+        IsEditingName = beginEditing;
+        ToggleExpandedCommand = new RelayCommand(() => _onToggle(this));
+        RenameCommand = new RelayCommand(() => _onRename(this));
+        DeleteCommand = new RelayCommand(() => _onDelete(this));
+        NewListCommand = new RelayCommand(() => _onNewList(this));
+        SaveNameCommand = new RelayCommand(() => _onRename(this));
+    }
+
+    public TodoListGroup Group { get; }
+    public ObservableCollection<ListNavItemViewModel> Lists { get; } = new();
+    public RelayCommand ToggleExpandedCommand { get; }
+    public RelayCommand RenameCommand { get; }
+    public RelayCommand DeleteCommand { get; }
+    public RelayCommand NewListCommand { get; }
+    public RelayCommand SaveNameCommand { get; }
+    public event EventHandler? RenameRequested;
+
+    public string Name => Group.Name;
+    public string ListCountText => Lists.Count.ToString();
+    public bool IsExpanded => !Group.IsCollapsed;
+    public Geometry ChevronGeometry => AppIcons.Get(IsExpanded ? "chevron-down" : "chevron-right");
+
+    public bool IsEditingName
+    {
+        get => _isEditingName;
+        private set => this.RaiseAndSetIfChanged(ref _isEditingName, value);
+    }
+
+    public string NameDraft
+    {
+        get => _nameDraft;
+        set => this.RaiseAndSetIfChanged(ref _nameDraft, value);
+    }
+
+    public void BeginRename()
+    {
+        NameDraft = Group.Name;
+        IsEditingName = true;
+        RenameRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void FinishRename(string name)
+    {
+        Group.Name = name;
+        NameDraft = name;
+        IsEditingName = false;
+        this.RaisePropertyChanged(nameof(Name));
+    }
+
+    public void CancelRename()
+    {
+        NameDraft = Group.Name;
+        IsEditingName = false;
+    }
+
+    public void RefreshExpanded()
+    {
+        this.RaisePropertyChanged(nameof(IsExpanded));
+        this.RaisePropertyChanged(nameof(ChevronGeometry));
+    }
+}
+
 public sealed class ListIconOptionViewModel : ViewModelBase
 {
     private bool _isSelected;

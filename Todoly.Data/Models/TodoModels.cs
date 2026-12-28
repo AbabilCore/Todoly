@@ -25,9 +25,21 @@ public sealed class TodoList : ObservableModel
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = string.Empty;
+    public string GroupId { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
     public string ColorKey { get; set; } = "blue";
     public string IconKey { get; set; } = "home";
     public string BackgroundImagePath { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class TodoListGroup
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public bool IsCollapsed { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

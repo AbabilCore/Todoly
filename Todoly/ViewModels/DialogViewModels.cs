@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,7 +17,8 @@ public interface IDialogViewModel
     void Close();
 }
 
-public sealed record ListDraft(string Name, string IconKey, string ColorKey, string BackgroundImagePath);
+public sealed record ListDraft(string Name, string IconKey, string ColorKey, string BackgroundImagePath, string GroupId);
+public sealed record ListGroupOption(string Id, string Name);
 
 public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
 {
@@ -29,6 +31,7 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
     private string _backgroundListId = string.Empty;
     private IImage? _previewBackgroundImage;
     private ListIconOptionViewModel? _selectedIcon;
+    private ListGroupOption? _selectedGroupOption;
 
     public ListEditorDialogViewModel(Action<ListDraft> onSave)
     {
@@ -46,6 +49,7 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
     }
 
     public ObservableCollection<ListIconOptionViewModel> Icons { get; } = new();
+    public ObservableCollection<ListGroupOption> GroupOptions { get; } = new();
     public ColorSelectionViewModel ColorPicker { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand CancelCommand { get; }
@@ -70,6 +74,12 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
 
     public string DialogTitle => IsEditMode ? "Edit list" : "Create a list";
     public string PrimaryButtonText => IsEditMode ? "Save" : "Create";
+
+    public ListGroupOption? SelectedGroupOption
+    {
+        get => _selectedGroupOption;
+        set => this.RaiseAndSetIfChanged(ref _selectedGroupOption, value);
+    }
 
     public string Name
     {
@@ -101,9 +111,10 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
     public bool HasBackgroundImage => _previewBackgroundImage is not null;
     public string BackgroundImageText => HasBackgroundImage ? "Background picture added" : "No background picture";
 
-    public void OpenCreate()
+    public void OpenCreate(IEnumerable<TodoListGroup> groups, string groupId = "")
     {
         IsEditMode = false;
+        SetGroupOptions(groups, groupId);
         Name = string.Empty;
         ErrorText = string.Empty;
         _backgroundListId = Guid.NewGuid().ToString("N");
@@ -113,9 +124,10 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
         IsOpen = true;
     }
 
-    public void OpenEdit(TodoList list)
+    public void OpenEdit(TodoList list, IEnumerable<TodoListGroup> groups)
     {
         IsEditMode = true;
+        SetGroupOptions(groups, list.GroupId);
         Name = list.Name;
         ErrorText = string.Empty;
         _backgroundListId = list.Id;
@@ -130,6 +142,15 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
     {
         IsOpen = false;
         ErrorText = string.Empty;
+    }
+
+    private void SetGroupOptions(IEnumerable<TodoListGroup> groups, string selectedGroupId)
+    {
+        GroupOptions.Clear();
+        GroupOptions.Add(new ListGroupOption(string.Empty, "No group"));
+        foreach (var group in groups)
+            GroupOptions.Add(new ListGroupOption(group.Id, group.Name));
+        SelectedGroupOption = GroupOptions.FirstOrDefault(option => option.Id == selectedGroupId) ?? GroupOptions[0];
     }
 
     private void SelectIcon(ListIconOptionViewModel icon)
@@ -154,7 +175,8 @@ public sealed class ListEditorDialogViewModel : ViewModelBase, IDialogViewModel
         if (ColorPicker.HasColorError)
             return;
 
-        _onSave(new ListDraft(name, _selectedIcon?.Key ?? "home", ColorPicker.SelectedColorKey, _backgroundImagePath));
+        _onSave(new ListDraft(name, _selectedIcon?.Key ?? "home", ColorPicker.SelectedColorKey,
+            _backgroundImagePath, SelectedGroupOption?.Id ?? string.Empty));
     }
 
     public async Task SetBackgroundFromStreamAsync(string fileName, System.IO.Stream stream)

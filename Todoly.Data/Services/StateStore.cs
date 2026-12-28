@@ -29,6 +29,7 @@ public sealed class AppState
     public bool CompletionChime { get; set; } = true;
 
     public Dictionary<string, SmartListAppearance> SmartListAppearances { get; set; } = new();
+    public List<TodoListGroup> ListGroups { get; set; } = new();
     public List<TodoList> Lists { get; set; } = new();
     public List<TodoTask> Tasks { get; set; } = new();
 }

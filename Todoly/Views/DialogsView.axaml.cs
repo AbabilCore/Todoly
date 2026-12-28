@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -12,11 +14,55 @@ namespace Todoly.Views;
 
 public partial class DialogsView : UserControl
 {
+    private const double CompactBreakpoint = 900;
+    private static readonly Thickness DesktopCardPadding = new(24, 22, 24, 18);
+    private static readonly Thickness CompactCardPadding = new(18, 16, 18, 14);
+
     private MainViewModel? _vm;
 
     public DialogsView()
     {
         InitializeComponent();
+        SizeChanged += (_, _) => UpdateCardSizes();
+    }
+
+    private void UpdateCardSizes()
+    {
+        if (Bounds.Width <= 0 || Bounds.Height <= 0)
+            return;
+
+        var compact = Bounds.Width < CompactBreakpoint;
+        var cardWidth = compact ? Math.Max(0, Bounds.Width - 32) : 0;
+        var cardMaxHeight = compact ? Math.Max(0, Bounds.Height - 32) : 0;
+
+        DateFooterDesktop.IsVisible = !compact;
+        DateFooterCompact.IsVisible = compact;
+
+        foreach (var (card, desktopWidth) in new[]
+        {
+            (ListEditorCard, 460d),
+            (SmartAppearanceCard, 460d),
+            (DateDialogCard, 460d),
+            (RepeatCard, 440d),
+            (ConfirmCard, 420d),
+            (AboutCard, 420d)
+        })
+        {
+            card.Width = compact ? cardWidth : desktopWidth;
+
+            if (compact)
+            {
+                card.MaxHeight = cardMaxHeight;
+                card.Padding = CompactCardPadding;
+                card.CornerRadius = new CornerRadius(12);
+            }
+            else
+            {
+                card.ClearValue(Layoutable.MaxHeightProperty);
+                card.Padding = DesktopCardPadding;
+                card.CornerRadius = new CornerRadius(8);
+            }
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

@@ -15,7 +15,7 @@
                     PointerPressed="TaskRow_PointerPressed">
                 <Panel>
                     <Border Classes="completionFlash" IsHitTestVisible="False" />
-                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,0,8,0" MinHeight="54">
+                    <Grid Classes="taskRowContent" ColumnDefinitions="Auto,*,Auto">
                         <Panel Grid.Column="0"
                                Classes="completionBurst"
                                Classes.celebrating="{Binding JustCompleted}"
@@ -41,7 +41,7 @@
                                        Classes.completed="{Binding IsCompleted}"
                                        Text="{Binding Title}" />
 
-                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3,0,0" IsVisible="{Binding HasMeta}">
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="4" Margin="0,3,0,0" IsVisible="{Binding HasMeta}">
                                 <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasDueDate}">
                                     <PathIcon Classes="metaIcon" Classes.overdue="{Binding IsOverdue}"
                                               Data="{app:Icon calendar}" />
@@ -62,7 +62,7 @@
                                           IsVisible="{Binding HasAttachments}" ToolTip.Tip="{Binding AttachmentsSummary}" />
                                 <TextBlock Classes="metaText" Text="{Binding ListName}"
                                            IsVisible="{Binding ShowListName}" />
-                            </StackPanel>
+                            </WrapPanel>
                         </StackPanel>
 
                         <Button Grid.Column="2"
@@ -116,7 +116,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel MaxWidth="900" Margin="40,2,40,48" HorizontalAlignment="Center">
+        <StackPanel Classes="taskListContent" MaxWidth="900">
 
             <!-- My Day welcome / all-done note -->
             <Border Classes="card" IsVisible="{Binding ShowMyDayWelcome}" Padding="24,22" Margin="0,4,0,16">
@@ -200,12 +200,11 @@
                               VerticalAlignment="Center" Margin="8,0,4,0" />
                     <TextBox x:Name="AddTaskBox"
                              Grid.Column="1"
-                             Classes="borderless"
+                             Classes="borderless addTaskBox"
                              Text="{Binding NewTaskTitle, Mode=TwoWay}"
                              PlaceholderText="{Binding AddTaskPlaceholder}"
                              FontSize="14.5"
                              VerticalAlignment="Center"
-                             MinHeight="38"
                              Padding="6,6,4,6"
                              KeyDown="AddTaskBox_KeyDown" />
                 </Grid>
@@ -244,11 +243,11 @@
                                         <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                            <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="2" Margin="0,2,0,0">
                                                 <TextBlock Classes="metaText" Text="{Binding ListName}" />
                                                 <TextBlock Classes="metaText" Text="{Binding DueDateText}"
                                                            IsVisible="{Binding HasDueDate}" />
-                                            </StackPanel>
+                                            </WrapPanel>
                                         </StackPanel>
                                         <Button Grid.Column="2" Classes="starButton"
                                                 Classes.active="{Binding IsImportant}"

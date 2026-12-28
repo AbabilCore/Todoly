@@ -7,20 +7,23 @@
     <Grid RowDefinitions="Auto,*">
 
         <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="20,16,24,10" MinHeight="56">
-            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Classes="iconButton headerButton"
-                        Command="{Binding ToggleSidebarCommand}"
-                        ToolTip.Tip="Show or hide navigation">
-                    <PathIcon Data="{app:Icon menu}" Width="20" Height="20"
-                              Foreground="{DynamicResource TextPrimaryBrush}" />
-                </Button>
-                <PathIcon Data="{app:Icon settings}" Width="26" Height="26"
-                          Foreground="{DynamicResource AccentTextBrush}" Margin="2,0,0,0" />
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Classes="pageTitle" Text="Settings" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <TextBlock Classes="pageSubtitle" Text="Personalize Todoly and manage your local data" />
-                </StackPanel>
+        <Grid Grid.Row="0" Classes="settingsHeader" ColumnDefinitions="Auto,Auto,*">
+            <Button Grid.Column="0"
+                    Classes="iconButton headerButton"
+                    Command="{Binding ToggleSidebarCommand}"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="Show or hide navigation">
+                <PathIcon Data="{app:Icon menu}" Width="20" Height="20"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+            <PathIcon Grid.Column="1"
+                      Classes="pageHeaderIcon"
+                      Data="{app:Icon settings}"
+                      Foreground="{DynamicResource AccentTextBrush}" />
+            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock Classes="pageTitle" Text="Settings" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Classes="pageSubtitle" Text="Personalize Todoly and manage your local data"
+                           TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </Grid>
 
@@ -30,7 +33,7 @@
                     <VectorTransition Property="Offset" Duration="0:0:0.12" />
                 </Transitions>
             </ScrollViewer.Transitions>
-            <StackPanel MaxWidth="760" Margin="48,4,48,48" HorizontalAlignment="Left">
+            <StackPanel Classes="settingsContent" MaxWidth="760">
 
                 <!-- Account -->
                 <Border Classes="settingsCard">
@@ -41,9 +44,11 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding UserName}" FontSize="17" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding UserEmail}" FontSize="13" Margin="0,2,0,0"
-                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <Border Grid.Column="2" Background="{DynamicResource BadgeBackgroundBrush}" CornerRadius="12"
                                 Padding="10,5" VerticalAlignment="Center">
@@ -62,9 +67,9 @@
                     <StackPanel>
                         <TextBlock Text="Appearance" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock Text="Choose how To Do looks on this device." FontSize="13" Margin="0,3,0,14"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Choose how Todoly looks on this device." FontSize="13" Margin="0,3,0,14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
                             <Button Classes="themeSegment" Classes.selected="{Binding IsLightTheme}"
                                     Command="{Binding SetThemeCommand}" CommandParameter="Light">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -86,13 +91,14 @@
                                     <TextBlock Text="Use system setting" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                        </WrapPanel>
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,14,0,0" />
                         <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
                             <StackPanel>
                                 <TextBlock Text="Use system accent color" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding AccentSettingText}" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding UseSystemAccent, Mode=TwoWay}" />
                         </Grid>
@@ -105,13 +111,13 @@
                         <TextBlock Text="Smart lists" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock Text="Show or hide the built-in views in the sidebar." FontSize="13" Margin="0,3,0,10"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
 
                         <Grid ColumnDefinitions="*,Auto" Margin="0,7">
                             <StackPanel>
                                 <TextBlock Text="My Day" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Your daily plan, refreshed every morning" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ShowMyDay, Mode=TwoWay}" />
                         </Grid>
@@ -121,7 +127,7 @@
                             <StackPanel>
                                 <TextBlock Text="Important" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Starred tasks from all your lists" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ShowImportant, Mode=TwoWay}" />
                         </Grid>
@@ -131,7 +137,7 @@
                             <StackPanel>
                                 <TextBlock Text="Planned" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Tasks with due dates and reminders" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ShowPlanned, Mode=TwoWay}" />
                         </Grid>
@@ -141,7 +147,7 @@
                             <StackPanel>
                                 <TextBlock Text="All" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Every task grouped by list" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ShowAll, Mode=TwoWay}" />
                         </Grid>
@@ -151,7 +157,7 @@
                             <StackPanel>
                                 <TextBlock Text="Assigned to me" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Tasks shared with you (available with online sync)" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ShowAssigned, Mode=TwoWay}" />
                         </Grid>
@@ -164,13 +170,13 @@
                         <TextBlock Text="Notifications" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                         <TextBlock Text="Task reminders are delivered locally on this device; no cloud messaging is used." FontSize="13"
-                                    Margin="0,3,0,10" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    Margin="0,3,0,10" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
 
                         <Grid ColumnDefinitions="*,Auto" Margin="0,7">
                             <StackPanel>
                                 <TextBlock Text="Task reminders" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Notify me at reminder time (Android keeps a background service active)" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding ReminderNotifications, Mode=TwoWay}" />
                         </Grid>
@@ -180,7 +186,7 @@
                             <StackPanel>
                                 <TextBlock Text="Completion chime" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="Play a short chime when you complete a task" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding CompletionChime, Mode=TwoWay}" />
                         </Grid>
@@ -190,7 +196,7 @@
                             <StackPanel>
                                 <TextBlock Text="Daily summary" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="A morning email with your plan (online feature, coming later)" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                           Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" Classes="settingsToggle" IsChecked="{Binding DailySummary, Mode=TwoWay}" IsEnabled="False"/>
                         </Grid>
@@ -207,12 +213,13 @@
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <Border Background="{DynamicResource NoteBackgroundBrush}" CornerRadius="4"
                                 Padding="12,9" Margin="0,0,0,14">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <PathIcon Data="{app:Icon folder}" Width="16" Height="16"
-                                          Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBlock Text="{Binding DataFilePath}" FontSize="12.5" TextWrapping="Wrap"
+                                          Foreground="{DynamicResource TextSecondaryBrush}"
+                                          VerticalAlignment="Top" Margin="0,2,0,0" />
+                                <TextBlock Grid.Column="1" Text="{Binding DataFilePath}" FontSize="12.5" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
+                            </Grid>
                         </Border>
 
                     </StackPanel>

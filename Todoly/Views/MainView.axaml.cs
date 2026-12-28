@@ -1,7 +1,11 @@
-﻿using System.Linq;
+﻿using System;
+using System.ComponentModel;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Todoly.Models;
@@ -11,12 +15,187 @@ namespace Todoly.Views;
 
 public partial class MainView : UserControl
 {
+    private const double CompactBreakpoint = 900;
+
+    private bool _isCompact;
+    private bool _layoutApplied;
+    private bool _desktopSidebarVisible = true;
+    private MainViewModel? _viewModel;
+    private TopLevel? _topLevel;
+
     public MainView()
     {
         InitializeComponent();
+
+        // Keep content clear of phone notches / status bars where the platform reports insets.
+        TopLevel.SetAutoSafeAreaPadding(Root, true);
+
+        SizeChanged += (_, _) => UpdateLayoutMode();
+        DataContextChanged += (_, _) => AttachViewModel(DataContext as MainViewModel);
+        Sidebar.SearchSubmitted += OnSearchSubmitted;
+
+        AttachViewModel(DataContext as MainViewModel);
     }
 
     private MainViewModel? Vm => DataContext as MainViewModel;
+
+    private void AttachViewModel(MainViewModel? viewModel)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.SearchRequested -= OnSearchRequested;
+        }
+
+        _viewModel = viewModel;
+
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.SearchRequested += OnSearchRequested;
+        }
+
+        UpdateLayoutMode();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _topLevel = TopLevel.GetTopLevel(this);
+        if (_topLevel is not null)
+            _topLevel.BackRequested += OnBackRequested;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_topLevel is not null)
+        {
+            _topLevel.BackRequested -= OnBackRequested;
+            _topLevel = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateLayoutMode()
+    {
+        var width = Bounds.Width;
+        if (width <= 0)
+            return;
+
+        var compact = width < CompactBreakpoint;
+        if (_layoutApplied && compact == _isCompact)
+        {
+            UpdateScrim();
+            return;
+        }
+
+        var wasCompact = _isCompact;
+        _isCompact = compact;
+        _layoutApplied = true;
+
+        if (compact)
+        {
+            if (!wasCompact && _viewModel is not null)
+            {
+                _desktopSidebarVisible = _viewModel.IsSidebarVisible;
+                _viewModel.IsSidebarVisible = false;
+            }
+
+            Root.Classes.Remove("desktop");
+            Root.Classes.Add("mobile");
+            Grid.SetColumn(ContentHost, 0);
+            Grid.SetColumnSpan(ContentHost, 2);
+        }
+        else
+        {
+            Root.Classes.Remove("mobile");
+            Root.Classes.Add("desktop");
+            Grid.SetColumn(ContentHost, 1);
+            Grid.SetColumnSpan(ContentHost, 1);
+
+            if (wasCompact && _viewModel is not null)
+                _viewModel.IsSidebarVisible = _desktopSidebarVisible;
+        }
+
+        if (_viewModel is not null)
+            _viewModel.IsCompactLayout = compact;
+
+        UpdateScrim();
+    }
+
+    private void UpdateScrim()
+    {
+        SidebarScrim.IsVisible = _isCompact && _viewModel?.IsSidebarVisible == true;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.IsSidebarVisible))
+        {
+            UpdateScrim();
+            return;
+        }
+
+        if (_isCompact &&
+            e.PropertyName == nameof(MainViewModel.HasSelectedTask) &&
+            _viewModel?.HasSelectedTask == true)
+        {
+            _viewModel.IsSidebarVisible = false;
+        }
+    }
+
+    private void OnSearchRequested()
+    {
+        if (Vm is { } vm)
+            Dispatcher.UIThread.Post(() => FocusSearch(vm), DispatcherPriority.Input);
+    }
+
+    private void OnSearchSubmitted(object? sender, EventArgs e)
+    {
+        if (_isCompact && Vm is { } vm)
+            vm.IsSidebarVisible = false;
+    }
+
+    private void SidebarScrim_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (Vm is { } vm)
+            vm.IsSidebarVisible = false;
+        e.Handled = true;
+    }
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        var vm = Vm;
+        if (vm is null)
+            return;
+
+        if (CloseTopmostDialog(vm))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (vm.HasSelectedTask)
+        {
+            vm.CloseTaskDetails();
+            e.Handled = true;
+            return;
+        }
+
+        if (_isCompact && vm.IsSidebarVisible)
+        {
+            vm.IsSidebarVisible = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (vm.HasSearchQuery)
+        {
+            vm.SearchQuery = string.Empty;
+            e.Handled = true;
+        }
+    }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -55,6 +234,13 @@ public partial class MainView : UserControl
             if (vm.HasSelectedTask)
             {
                 vm.CloseTaskDetails();
+                e.Handled = true;
+                return;
+            }
+
+            if (_isCompact && vm.IsSidebarVisible)
+            {
+                vm.IsSidebarVisible = false;
                 e.Handled = true;
                 return;
             }
@@ -108,7 +294,8 @@ public partial class MainView : UserControl
     }
 
     private static bool AnyDialogOpen(MainViewModel vm) =>
-        vm.ListEditorDialog.IsOpen || vm.DateDialog.IsOpen || vm.RepeatDialog.IsOpen || vm.ConfirmDialog.IsOpen || vm.AboutDialog.IsOpen;
+        vm.ListEditorDialog.IsOpen || vm.SmartAppearanceDialog.IsOpen || vm.DateDialog.IsOpen ||
+        vm.RepeatDialog.IsOpen || vm.ConfirmDialog.IsOpen || vm.AboutDialog.IsOpen;
 
     private static bool CloseTopmostDialog(MainViewModel vm)
     {
@@ -133,6 +320,12 @@ public partial class MainView : UserControl
         if (vm.RepeatDialog.IsOpen)
         {
             vm.RepeatDialog.Close();
+            return true;
+        }
+
+        if (vm.SmartAppearanceDialog.IsOpen)
+        {
+            vm.SmartAppearanceDialog.Close();
             return true;
         }
 

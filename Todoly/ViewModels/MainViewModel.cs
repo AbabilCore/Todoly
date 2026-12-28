@@ -30,6 +30,7 @@ public sealed class MainViewModel : ViewModelBase
     private string _searchQuery = string.Empty;
     private TaskItemViewModel? _selectedTask;
     private bool _isSidebarVisible = true;
+    private bool _isCompactLayout;
     private bool _isDark;
     private bool _initialized;
 
@@ -147,6 +148,7 @@ public sealed class MainViewModel : ViewModelBase
         OpenAboutCommand = new RelayCommand(() => AboutDialog.IsOpen = true);
         SetThemeCommand = new RelayCommand<string>(SetTheme);
         CloseDetailsCommand = new RelayCommand(CloseTaskDetails);
+        OpenSearchCommand = new RelayCommand(OpenSearch);
 
         ListEditorDialog = new ListEditorDialogViewModel(OnListEditorSave);
         ListEditorDialog.PropertyChanged += OnListEditorDialogPropertyChanged;
@@ -238,6 +240,10 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand OpenAboutCommand { get; }
     public RelayCommand<string> SetThemeCommand { get; }
     public RelayCommand CloseDetailsCommand { get; }
+    public RelayCommand OpenSearchCommand { get; }
+
+    /// <summary>Raised when the UI should focus the sidebar search box.</summary>
+    public event Action? SearchRequested;
 
     // ----- Dialogs -----
 
@@ -269,6 +275,28 @@ public sealed class MainViewModel : ViewModelBase
     {
         get => _isSidebarVisible;
         set => this.RaiseAndSetIfChanged(ref _isSidebarVisible, value);
+    }
+
+    /// <summary>
+    /// True when the window is narrow (phones / small browser windows). The sidebar
+    /// becomes an overlay drawer and the detail pane becomes a full-screen page.
+    /// </summary>
+    public bool IsCompactLayout
+    {
+        get => _isCompactLayout;
+        set => this.RaiseAndSetIfChanged(ref _isCompactLayout, value);
+    }
+
+    private void CollapseSidebarForCompact()
+    {
+        if (_isCompactLayout)
+            IsSidebarVisible = false;
+    }
+
+    private void OpenSearch()
+    {
+        IsSidebarVisible = true;
+        SearchRequested?.Invoke();
     }
 
     public string DataFilePath => StateStore.DataFile;
@@ -702,6 +730,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         if (item is null)
             return;
+        CollapseSidebarForCompact();
         SelectedTask = item;
     }
 
@@ -777,6 +806,7 @@ public sealed class MainViewModel : ViewModelBase
         _selectedSmart = kind;
         CloseTaskDetails();
         RebuildView();
+        CollapseSidebarForCompact();
     }
 
     public void SelectList(TodoList list)
@@ -789,6 +819,7 @@ public sealed class MainViewModel : ViewModelBase
         _selectedList = list;
         CloseTaskDetails();
         RebuildView();
+        CollapseSidebarForCompact();
     }
 
     private void SelectSettings()
@@ -797,6 +828,7 @@ public sealed class MainViewModel : ViewModelBase
         _isSettingsView = true;
         CloseTaskDetails();
         RebuildView();
+        CollapseSidebarForCompact();
     }
 
     private bool IsSmartVisible(SmartListKind kind) => kind switch
@@ -1065,6 +1097,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private void OpenNewList()
     {
+        CollapseSidebarForCompact();
         _editingList = null;
         ListEditorDialog.OpenCreate();
     }
@@ -1152,6 +1185,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         if (!_lists.Contains(list))
             return;
+        CollapseSidebarForCompact();
         _editingList = list;
         ListEditorDialog.OpenEdit(list);
     }

@@ -17,7 +17,7 @@ public sealed class ReminderBootReceiver : BroadcastReceiver
             return;
 
         if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
-            context.CheckSelfPermission(Manifest.Permission.PostNotifications) != Permission.Granted)
+            context.CheckSelfPermission("android.permission.POST_NOTIFICATIONS") != Permission.Granted)
             return;
 
         var serviceIntent = new Intent(context, typeof(ReminderService));

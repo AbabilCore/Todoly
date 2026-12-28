@@ -11,12 +11,13 @@
                 Tag="{Binding ListEditorDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="ListEditorCard"
+                    Classes="dialogCard"
                     DataContext="{Binding ListEditorDialog}"
                     Width="460"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="{Binding DialogTitle}" />
                     <TextBlock Classes="dialogMessage"
@@ -121,6 +122,7 @@
                         <Button Classes="primaryButton" Content="{Binding PrimaryButtonText}" Command="{Binding SaveCommand}" MinWidth="100" />
                     </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
 
@@ -130,12 +132,13 @@
                 Tag="{Binding SmartAppearanceDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="SmartAppearanceCard"
+                    Classes="dialogCard"
                     DataContext="{Binding SmartAppearanceDialog}"
                     Width="460"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
 
@@ -192,6 +195,7 @@
                         <Button Classes="primaryButton" Content="Save" Command="{Binding SaveCommand}" MinWidth="100" />
                     </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
 
@@ -201,15 +205,16 @@
                 Tag="{Binding DateDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="DateDialogCard"
+                    Classes="dialogCard"
                     DataContext="{Binding DateDialog}"
                     Width="460"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
                 <Border.Resources>
                     <x:Double x:Key="TimePickerThemeMinWidth">164</x:Double>
                 </Border.Resources>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="{Binding DialogTitle}" />
                     <TextBlock Classes="dialogMessage"
@@ -237,20 +242,22 @@
                                             SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
                                             PlaceholderText="Pick a date"
                                             IsVisible="{Binding !IsReminderMode}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsReminderMode}">
+                        <WrapPanel Orientation="Horizontal" IsVisible="{Binding IsReminderMode}">
                             <CalendarDatePicker x:Name="ReminderCalendar"
                                                 Width="232"
+                                                Margin="0,0,8,6"
                                                 SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
                                                 PlaceholderText="Pick a date" />
                             <TimePicker SelectedTime="{Binding SelectedTime, Mode=TwoWay}"
-                                        ClockIdentifier="12HourClock" />
-                        </StackPanel>
+                                        ClockIdentifier="12HourClock"
+                                        Margin="0,0,0,6" />
+                        </WrapPanel>
                     </Grid>
 
                     <TextBlock Text="{Binding SelectionSummary}" Margin="2,12,0,0" FontSize="12.5"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
 
-                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,18,0,0">
+                    <Grid x:Name="DateFooterDesktop" ColumnDefinitions="Auto,*,Auto" Margin="0,18,0,0">
                         <Button Classes="textButton dangerText"
                                 Content="{Binding RemoveButtonText}"
                                 Command="{Binding RemoveCommand}"
@@ -260,7 +267,20 @@
                             <Button Classes="primaryButton" Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" MinWidth="100" />
                         </StackPanel>
                     </Grid>
+
+                    <StackPanel x:Name="DateFooterCompact" IsVisible="False" Spacing="8" Margin="0,16,0,0">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Classes="secondaryButton" Content="Cancel" Command="{Binding CancelCommand}" />
+                            <Button Grid.Column="1" Classes="primaryButton" Content="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
+                        </Grid>
+                        <Button Classes="textButton dangerText"
+                                Content="{Binding RemoveButtonText}"
+                                Command="{Binding RemoveCommand}"
+                                HorizontalAlignment="Center"
+                                HorizontalContentAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
 
@@ -270,12 +290,13 @@
                 Tag="{Binding RepeatDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="RepeatCard"
+                    Classes="dialogCard"
                     DataContext="{Binding RepeatDialog}"
                     Width="440"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="Repeat" />
                     <TextBlock Classes="dialogMessage"
@@ -310,6 +331,7 @@
                         <Button x:Name="RepeatSaveButton" Classes="primaryButton" Content="Save" Command="{Binding SaveCommand}" MinWidth="100" />
                     </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
 
@@ -319,12 +341,13 @@
                 Tag="{Binding ConfirmDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="ConfirmCard"
+                    Classes="dialogCard"
                     DataContext="{Binding ConfirmDialog}"
                     Width="420"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
                     <TextBlock Classes="dialogMessage" Text="{Binding Message}" Margin="0,8,0,0" />
@@ -338,6 +361,7 @@
                                 Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinWidth="96" />
                     </StackPanel>
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
 
@@ -347,12 +371,13 @@
                 Tag="{Binding AboutDialog}"
                 PointerPressed="Scrim_PointerPressed"
                 KeyDown="Dialog_KeyDown">
-            <Border Classes="dialogCard"
+            <Border x:Name="AboutCard"
+                    Classes="dialogCard"
                     DataContext="{Binding AboutDialog}"
                     Width="420"
-                    Padding="24,22,24,18"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Classes="dialogTitle" Text="About Todoly" />
                     <TextBlock Text="Todoly" FontSize="16" FontWeight="SemiBold"
@@ -363,6 +388,7 @@
                             Command="{Binding CloseCommand}" MinWidth="96"
                             HorizontalAlignment="Right" Margin="0,20,0,0" />
                 </StackPanel>
+                </ScrollViewer>
             </Border>
         </Border>
     </Grid>

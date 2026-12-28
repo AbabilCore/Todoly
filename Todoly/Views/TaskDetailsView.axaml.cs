@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Todoly.ViewModels;
 
 namespace Todoly.Views;
@@ -75,6 +77,38 @@ public partial class TaskDetailsView : UserControl
             _vm.CancelAddStepCommand.Execute(null);
             e.Handled = true;
         }
+    }
+
+    private void MoveToList_Click(object? sender, RoutedEventArgs e)
+    {
+        var task = _vm;
+        if (task is null || sender is not Control target)
+            return;
+
+        var main = this.FindAncestorOfType<MainView>()?.DataContext as MainViewModel
+                   ?? TopLevel.GetTopLevel(this)?.DataContext as MainViewModel;
+        if (main is null)
+            return;
+
+        var flyout = new MenuFlyout();
+        flyout.FlyoutPresenterClasses.Add("modernMenuPresenter");
+
+        var targets = main.AllLists.Where(list => !ReferenceEquals(list, task.OwnerList)).ToList();
+        if (targets.Count == 0)
+        {
+            flyout.Items.Add(new MenuItem { Header = "No other lists", IsEnabled = false });
+        }
+        else
+        {
+            foreach (var list in targets)
+            {
+                var item = new MenuItem { Header = list.Name };
+                item.Click += (_, _) => main.MoveTaskToList(task, list);
+                flyout.Items.Add(item);
+            }
+        }
+
+        flyout.ShowAt(target);
     }
 
     private async void AddFile_Click(object? sender, RoutedEventArgs e)

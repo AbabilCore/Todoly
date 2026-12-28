@@ -1,4 +1,6 @@
+using System;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 
 namespace Todoly.Views;
@@ -10,6 +12,9 @@ public partial class SidebarView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Raised when the user presses Enter in the search box.</summary>
+    public event EventHandler? SearchSubmitted;
+
     public void FocusSearch()
     {
         var box = this.FindControl<TextBox>("SearchBox");
@@ -17,5 +22,14 @@ public partial class SidebarView : UserControl
             return;
         box.Focus();
         box.SelectAll();
+    }
+
+    private void SearchBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        SearchSubmitted?.Invoke(this, EventArgs.Empty);
+        e.Handled = true;
     }
 }

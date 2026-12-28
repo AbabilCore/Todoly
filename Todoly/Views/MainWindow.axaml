@@ -5,7 +5,7 @@
         xmlns:views="using:Todoly.Views"
         mc:Ignorable="d"
         x:Class="Todoly.Views.MainWindow"
-        Title="To Do"
+        Title="Todoly"
         Width="1360"
         Height="900"
         MinWidth="980"

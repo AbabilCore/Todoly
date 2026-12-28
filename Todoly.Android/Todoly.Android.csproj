@@ -3,7 +3,7 @@
     <RootNamespace>Todoly</RootNamespace>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0-android</TargetFramework>
-    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
     <Nullable>enable</Nullable>
     <ApplicationId>com.moheshwar.Todoly</ApplicationId>
     <ApplicationVersion>1</ApplicationVersion>

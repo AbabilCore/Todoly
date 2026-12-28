@@ -8,18 +8,18 @@
 
         <!-- Colored header -->
         <Border Grid.Row="0"
+                Classes="detailHeader"
                 Background="{DynamicResource DetailsBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerBrush}"
-                BorderThickness="0,0,0,1"
-                Padding="20,16,16,18">
+                BorderThickness="0,0,0,1">
             <StackPanel>
                 <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
                     <Border Background="{Binding ListSoftBrush}" CornerRadius="8" Padding="10,6"
                             HorizontalAlignment="Left" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Data="{Binding ListIconGeometry}" Width="14" Height="14" Foreground="{Binding ListAccentBrush}" />
-                            <TextBlock Text="{Binding ListName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5"
-                                       FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Classes="detailListName" Text="{Binding ListName}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
 
@@ -78,7 +78,7 @@
 
         <!-- Body -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Margin="22,20,22,24">
+                <StackPanel Classes="detailBody">
 
                 <!-- Steps -->
                 <StackPanel Margin="0,0,0,4">
@@ -169,10 +169,20 @@
                         </Grid>
                     </Button>
 
-                    <Button Classes="rowButton detailAction" Command="{Binding EditRepeatCommand}">
+                    <Button Classes="rowButton detailAction"
+                            Command="{Binding EditRepeatCommand}">
                         <Grid ColumnDefinitions="Auto,*">
                             <PathIcon Classes="detailActionIcon" Data="{app:Icon repeat}" />
                             <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="{Binding RepeatActionText}" Margin="12,0,0,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button x:Name="MoveToListButton"
+                            Classes="rowButton detailAction mobileOnly"
+                            Click="MoveToList_Click">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <PathIcon Classes="detailActionIcon" Data="{app:Icon arrow-right}" />
+                            <TextBlock Grid.Column="1" Classes="detailActionLabel" Text="Move to list" Margin="12,0,0,0" />
                         </Grid>
                     </Button>
 

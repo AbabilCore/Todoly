@@ -75,13 +75,14 @@ public sealed class ReminderService : Service
                         this,
                         StableNotificationId(task.Id),
                         launchIntent,
-                        PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+                        PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)
+                        ?? throw new InvalidOperationException("Unable to create the task reminder action.");
                     var notification = BuildNotification("Task reminder", task.Title, pendingIntent);
                     notificationManager.Notify(StableNotificationId(task.Id), notification);
                     preferences.Edit()!.PutLong(key, reminder.Ticks)!.Apply();
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -94,7 +95,7 @@ public sealed class ReminderService : Service
             {
                 await Task.Delay(TimeSpan.FromMinutes(1), cancellationToken).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (System.OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -108,11 +109,12 @@ public sealed class ReminderService : Service
             this,
             ForegroundNotificationId,
             launchIntent,
-            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable)
+            ?? throw new InvalidOperationException("Unable to create the reminder service action.");
         return CreateNotificationBuilder()
             .SetContentTitle("Todoly reminders are active")
             .SetContentText("Task reminders are checked on this device.")
-            .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
+            .SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
             .SetContentIntent(pendingIntent)
             .SetOngoing(true)
             .SetAutoCancel(false)
@@ -123,15 +125,20 @@ public sealed class ReminderService : Service
         CreateNotificationBuilder()
             .SetContentTitle(title)
             .SetContentText(string.IsNullOrWhiteSpace(taskTitle) ? "A task reminder is due." : taskTitle)
-            .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
+            .SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
             .SetContentIntent(pendingIntent)
             .SetAutoCancel(true)
             .Build();
 
-    private Notification.Builder CreateNotificationBuilder() =>
-        Build.VERSION.SdkInt >= BuildVersionCodes.O
-            ? new Notification.Builder(this, ChannelId)
-            : new Notification.Builder(this);
+    private Notification.Builder CreateNotificationBuilder()
+    {
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+            return new Notification.Builder(this, ChannelId);
+
+#pragma warning disable CA1422 // Android versions before API 26 require the legacy constructor.
+        return new Notification.Builder(this);
+#pragma warning restore CA1422
+    }
 
     private void CreateNotificationChannel()
     {

@@ -53,9 +53,9 @@ public class MainActivity : AvaloniaMainActivity
         }
 
         if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
-            CheckSelfPermission(Manifest.Permission.PostNotifications) != Permission.Granted)
+            CheckSelfPermission("android.permission.POST_NOTIFICATIONS") != Permission.Granted)
         {
-            RequestPermissions(new[] { Manifest.Permission.PostNotifications }, NotificationPermissionRequestCode);
+            RequestPermissions(new[] { "android.permission.POST_NOTIFICATIONS" }, NotificationPermissionRequestCode);
             return;
         }
 

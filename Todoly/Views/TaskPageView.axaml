@@ -8,7 +8,7 @@
     <Grid x:Name="PageRoot" Classes="pageContent" RowDefinitions="Auto,*">
 
         <!-- Page header -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" Margin="24,18,28,12" MinHeight="56">
+        <Grid Grid.Row="0" Classes="taskPageHeader" ColumnDefinitions="Auto,Auto,*,Auto,Auto">
             <Button Grid.Column="0"
                     Classes="iconButton headerButton darkHover"
                     Command="{Binding ToggleSidebarCommand}"
@@ -18,8 +18,9 @@
                           Foreground="{DynamicResource TextPrimaryBrush}" />
             </Button>
             <PathIcon Grid.Column="1"
-                      Data="{Binding PageIconGeometry}" Width="28" Height="28"
-                      Foreground="{Binding PageIconBrush}" Margin="14,0,12,0"
+                      Classes="pageHeaderIcon"
+                      Data="{Binding PageIconGeometry}"
+                      Foreground="{Binding PageIconBrush}"
                       VerticalAlignment="Center" />
             <StackPanel Grid.Column="2" VerticalAlignment="Center">
                 <TextBlock Classes="pageTitle" Text="{Binding PageTitle}"
@@ -31,6 +32,16 @@
             </StackPanel>
 
             <Button Grid.Column="3"
+                    Classes="iconButton headerButton"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding IsCompactLayout}"
+                    Command="{Binding OpenSearchCommand}"
+                    ToolTip.Tip="Search">
+                <PathIcon Data="{app:Icon search}" Width="20" Height="20"
+                          Foreground="{DynamicResource TextPrimaryBrush}" />
+            </Button>
+
+            <Button Grid.Column="4"
                     Classes="iconButton headerButton"
                     VerticalAlignment="Center"
                     IsVisible="{Binding HasPageMenu}"

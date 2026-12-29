@@ -3,6 +3,10 @@
     "avalonia-docs": {
       "type": "http",
       "url": "https://docs-mcp.avaloniaui.net/mcp"
+    },
+    "microsoftdocs/mcp": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp"
     }
   }
 }

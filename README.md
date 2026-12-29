@@ -32,3 +32,11 @@ dotnet run --project Todoly.McpServer/Todoly.McpServer.csproj -- --http
 The MCP server exposes task/list read, search, create, update, completion, and deletion tools. Every CLI and Desktop build/publish bundles the server and its dependencies in a `todoly-mcp` subfolder beside the app. The TUI, GUI, and CLI MCP controls launch this bundled copy automatically; users do not need to download or install the server separately. The separately buildable `Todoly.McpServer` project is available for harnesses that launch an independent stdio server.
 
 The desktop app, TUI, and MCP server share the same local SQLite database. The TUI shows its resolved database path in the header, and the desktop Settings page shows the same path. Set `TODOLY_DATA_DIRECTORY` consistently for all processes to use a separate profile. When the desktop app is already open, task and list changes made by the TUI appear when the desktop window is activated again.
+
+## Self-hosted sync backend
+
+Todoly is offline-first: the local SQLite database is always the source of truth, and sync is
+optional. Any server implementing the open **Todoly Sync Protocol v1** can be used by entering
+only its URL, username, and password in the app. The full wire contract, reference architecture,
+conflict rules, storage schema, security requirements, and conformance checklist for building your
+own backend (in any language) are in [docs/SYNC_PROTOCOL.md](docs/SYNC_PROTOCOL.md).

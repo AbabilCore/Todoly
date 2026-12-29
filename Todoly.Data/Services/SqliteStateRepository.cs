@@ -13,17 +13,12 @@ namespace Todoly.Services;
 internal static class SqliteStateRepository
 {
     private const int SchemaVersion = 4;
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-    private static readonly string[] SampleListIds = { "tasks", "grocery", "work", "personal", "fitness" };
 
     public static AppState Load(string databasePath)
     {
         using var connection = Open(databasePath);
         EnsureSchema(connection);
-        MigrateLegacyJson(connection, databasePath);
-        var state = ReadState(connection);
-        DeleteLegacyJson(databasePath);
-        return state;
+        return ReadState(connection);
     }
 
     public static void Save(string databasePath, AppState state)
@@ -172,51 +167,6 @@ internal static class SqliteStateRepository
         using var alter = connection.CreateCommand();
         alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {name} {definition};";
         alter.ExecuteNonQuery();
-    }
-
-    private static void MigrateLegacyJson(SqliteConnection connection, string databasePath)
-    {
-        var legacyPath = Path.Combine(Path.GetDirectoryName(databasePath)!, "state.json");
-        if (!File.Exists(legacyPath) || HasSavedData(connection))
-            return;
-
-        AppState? legacyState;
-        try
-        {
-            legacyState = JsonSerializer.Deserialize<AppState>(File.ReadAllText(legacyPath), JsonOptions);
-        }
-        catch (Exception exception) when (exception is JsonException or IOException)
-        {
-            throw new InvalidDataException($"The existing data file '{legacyPath}' could not be migrated.", exception);
-        }
-
-        if (legacyState is null)
-            throw new InvalidDataException($"The existing data file '{legacyPath}' contains no application state.");
-
-        legacyState.Tasks = legacyState.Tasks.Where(task => !task.Id.StartsWith("seed-", StringComparison.Ordinal)).ToList();
-        legacyState.Lists = legacyState.Lists
-            .Where(list => !SampleListIds.Contains(list.Id, StringComparer.Ordinal) ||
-                           legacyState.Tasks.Any(task => task.ListId == list.Id))
-            .ToList();
-        legacyState.Tasks = legacyState.Tasks
-            .Where(task => legacyState.Lists.Any(list => list.Id == task.ListId))
-            .ToList();
-
-        if (legacyState.UserName == "Somudre")
-            legacyState.UserName = "Local profile";
-        if (legacyState.UserEmail == "wife@moheshwar.com")
-            legacyState.UserEmail = string.Empty;
-
-        using var transaction = connection.BeginTransaction();
-        SaveState(connection, transaction, legacyState);
-        transaction.Commit();
-    }
-
-    private static bool HasSavedData(SqliteConnection connection)
-    {
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT EXISTS(SELECT 1 FROM Lists) OR EXISTS(SELECT 1 FROM AppSettings);";
-        return Convert.ToInt32(command.ExecuteScalar()) != 0;
     }
 
     private static AppState ReadState(SqliteConnection connection)
@@ -582,13 +532,6 @@ internal static class SqliteStateRepository
             case "DailySummary": state.DailySummary = bool.Parse(value); break;
             case "CompletionChime": state.CompletionChime = bool.Parse(value); break;
         }
-    }
-
-    private static void DeleteLegacyJson(string databasePath)
-    {
-        var legacyPath = Path.Combine(Path.GetDirectoryName(databasePath)!, "state.json");
-        if (File.Exists(legacyPath))
-            File.Delete(legacyPath);
     }
 
     private static SqliteCommand CreateCommand(SqliteConnection connection, SqliteTransaction transaction, string sql)

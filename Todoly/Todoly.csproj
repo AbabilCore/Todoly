@@ -19,6 +19,5 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Todoly.Data\Todoly.Data.csproj" />
-    <Compile Remove="Models\TodoModels.cs;Services\StateStore.cs;Services\SqliteStateRepository.cs;Services\TodoCommandService.cs" />
   </ItemGroup>
 </Project>

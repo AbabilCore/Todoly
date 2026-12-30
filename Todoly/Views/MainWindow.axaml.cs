@@ -23,7 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Todoly/Assets/todoly-icon.ico")));
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Todoly/Assets/icon.ico")));
 
         var menu = new NativeMenu();
         var openItem = new NativeMenuItem("Open Todoly");
@@ -41,7 +41,7 @@ public partial class MainWindow : Window
 
         _trayIcon = new TrayIcon
         {
-            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Todoly/Assets/todoly-icon.ico"))),
+            Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Todoly/Assets/icon.ico"))),
             ToolTipText = "Todoly",
             Menu = menu
         };

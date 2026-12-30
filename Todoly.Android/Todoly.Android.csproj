@@ -12,11 +12,8 @@
     <AndroidEnableProfiledAot Condition="'$(Configuration)' == 'Debug'">false</AndroidEnableProfiledAot>
     <AndroidEnableProfiledAot Condition="'$(Configuration)' == 'Release'">true</AndroidEnableProfiledAot>
   </PropertyGroup>
-
   <ItemGroup>
-    <AndroidResource Include="Icon.png">
-      <Link>Resources\drawable\icon.png</Link>
-    </AndroidResource>
+    <None Remove="Icon.png" />
   </ItemGroup>
 
   <ItemGroup>

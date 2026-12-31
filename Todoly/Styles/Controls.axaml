@@ -953,7 +953,7 @@
     </Style>
 
     <Style Selector="Border.taskRow">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource CardHoverTransparentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Cursor" Value="Hand" />
@@ -1127,7 +1127,7 @@
         <Setter Property="Padding" Value="5" />
     </Style>
     <Style Selector="MenuFlyoutPresenter.modernMenuPresenter MenuItem">
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource ControlHoverTransparentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="MinHeight" Value="36" />
@@ -1244,20 +1244,6 @@
     <Style Selector="Border.toast.visible">
         <Setter Property="Opacity" Value="1" />
         <Setter Property="RenderTransform" Value="translate(0px, 0px)" />
-    </Style>
-    <Style Selector="Grid.pageContent">
-        <Setter Property="Opacity" Value="1" />
-        <Setter Property="RenderTransform" Value="translate(0px, 0px)" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" />
-            </Transitions>
-        </Setter>
-    </Style>
-    <Style Selector="Grid.pageContent.pageChanging">
-        <Setter Property="Opacity" Value="0.55" />
-        <Setter Property="RenderTransform" Value="translate(12px, 0px)" />
     </Style>
 
     <!-- ===== Compact / mobile layout ===== -->

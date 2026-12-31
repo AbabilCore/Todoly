@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -69,6 +70,13 @@ public sealed class MainViewModel : ViewModelBase
     private IBrush _pageAccentBrush = Brushes.Black;
     private IBrush _pageIconBrush = Brushes.Black;
 
+    private DateTime _stateFileWriteTimeUtc = DateTime.MinValue;
+    private long _stateFileLength = -1;
+    private string? _backgroundBitmapKey;
+    private Bitmap? _backgroundBitmap;
+    private string? _backgroundBrushKey;
+    private ImageBrush? _backgroundBrush;
+
     private static readonly string[] ViewPropertyNames =
     {
         nameof(IsSearchActive), nameof(HasSearchQuery), nameof(SearchResultCount), nameof(IsSettingsView), nameof(IsTaskPageActive),
@@ -89,6 +97,7 @@ public sealed class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         _state = StateStore.Load();
+        RecordStateFileStamp();
 
         // My Day is a fresh plan every calendar day, with today's due tasks included automatically.
         var today = DateTime.Today;
@@ -1711,14 +1720,61 @@ public sealed class MainViewModel : ViewModelBase
     {
         _state.LastOpenedDate = DateTime.Today.ToString("yyyy-MM-dd");
         StateStore.Save(_state);
+        RecordStateFileStamp();
+    }
+
+    private void RecordStateFileStamp()
+    {
+        try
+        {
+            var info = new FileInfo(StateStore.DataFile);
+            if (info.Exists)
+            {
+                _stateFileWriteTimeUtc = info.LastWriteTimeUtc;
+                _stateFileLength = info.Length;
+            }
+            else
+            {
+                _stateFileWriteTimeUtc = DateTime.MinValue;
+                _stateFileLength = -1;
+            }
+        }
+        catch (IOException)
+        {
+            _stateFileWriteTimeUtc = DateTime.MinValue;
+            _stateFileLength = -1;
+        }
+    }
+
+    private bool HasStateFileChanged()
+    {
+        try
+        {
+            var info = new FileInfo(StateStore.DataFile);
+            if (!info.Exists)
+                return _stateFileWriteTimeUtc != DateTime.MinValue;
+            return info.LastWriteTimeUtc != _stateFileWriteTimeUtc || info.Length != _stateFileLength;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
     }
 
     public void RefreshFromStore()
     {
-        var storedState = StateStore.Load();
-        var selectedListId = _selectedList?.Id;
+        // Activation fires every time the window regains focus. Only reload and rebuild
+        // when another process (for example the TUI or MCP server) actually changed the
+        // database; otherwise rebuilding would make the whole window flicker.
+        if (!HasStateFileChanged())
+            return;
 
-        CloseTaskDetails();
+        var storedState = StateStore.Load();
+        RecordStateFileStamp();
+        var selectedListId = _selectedList?.Id;
+        var selectedTaskId = _selectedTask?.Task.Id;
+
+        SelectedTask = null;
         _state.ListGroups.Clear();
         _state.ListGroups.AddRange(storedState.ListGroups);
         _state.Lists.Clear();
@@ -1744,6 +1800,9 @@ public sealed class MainViewModel : ViewModelBase
         if (_selectedList is null && _selectedSmart is null)
             _selectedSmart = FirstVisibleSmart() ?? SmartListKind.MyDay;
 
+        if (selectedTaskId is not null && _taskItemsById.TryGetValue(selectedTaskId, out var selectedTask))
+            SelectedTask = selectedTask;
+
         RebuildView();
     }
 
@@ -1751,29 +1810,29 @@ public sealed class MainViewModel : ViewModelBase
 
     private void RebuildView()
     {
-        Groups.Clear();
-        Suggestions.Clear();
+        var desiredGroups = new List<TaskGroupViewModel>();
+        var desiredSuggestions = new List<TaskItemViewModel>();
         _myDayActiveCount = 0;
 
         if (!IsSearchActive && !IsSettingsView)
         {
             if (_selectedList is not null)
-                BuildCustomListGroups(_selectedList);
+                BuildCustomListGroups(_selectedList, desiredGroups);
             else
             {
                 switch (_selectedSmart ?? SmartListKind.MyDay)
                 {
                     case SmartListKind.MyDay:
-                        BuildMyDayGroups();
+                        BuildMyDayGroups(desiredGroups);
                         break;
                     case SmartListKind.Important:
-                        BuildImportantGroups();
+                        BuildImportantGroups(desiredGroups);
                         break;
                     case SmartListKind.Planned:
-                        BuildPlannedGroups();
+                        BuildPlannedGroups(desiredGroups);
                         break;
                     case SmartListKind.All:
-                        BuildAllGroups();
+                        BuildAllGroups(desiredGroups);
                         break;
                     case SmartListKind.Assigned:
                         break;
@@ -1782,57 +1841,119 @@ public sealed class MainViewModel : ViewModelBase
         }
         else if (IsSearchActive)
         {
-            BuildSearchGroups();
+            BuildSearchGroups(desiredGroups);
         }
 
         if (IsMyDayView)
-            BuildSuggestions();
+            BuildSuggestions(desiredSuggestions);
 
+        SyncGroups(desiredGroups);
+        SyncSuggestions(desiredSuggestions);
         RefreshNavSelection();
 
         // Page header palette
-        var isMyDay = IsMyDayView;
-        PageBackgroundBrush = BrushFactory.PageBackground(_isDark);
-        if (_selectedList is not null && !string.IsNullOrEmpty(_selectedList.BackgroundImagePath))
-        {
-            try
-            {
-                var image = new Bitmap(_selectedList.BackgroundImagePath);
-                PageBackgroundBrush = new ImageBrush(image)
-                {
-                    Stretch = Stretch.UniformToFill,
-                    Opacity = _isDark ? 0.18 : 0.24
-                };
-            }
-            catch
-            {
-                PageBackgroundBrush = BrushFactory.PageBackground(_isDark);
-            }
-        }
+        string? backgroundPath = null;
+        if (_selectedList is not null)
+            backgroundPath = _selectedList.BackgroundImagePath;
         else if (_selectedSmart is SmartListKind smartKind)
-        {
-            var backgroundPath = GetSmartAppearance(smartKind).BackgroundImagePath;
-            if (!string.IsNullOrEmpty(backgroundPath))
-            {
-                try
-                {
-                    var image = new Bitmap(backgroundPath);
-                    PageBackgroundBrush = new ImageBrush(image)
-                    {
-                        Stretch = Stretch.UniformToFill,
-                        Opacity = _isDark ? 0.18 : 0.24
-                    };
-                }
-                catch
-                {
-                    PageBackgroundBrush = BrushFactory.PageBackground(_isDark);
-                }
-            }
-        }
+            backgroundPath = GetSmartAppearance(smartKind).BackgroundImagePath;
+
+        ApplyPageBackground(backgroundPath);
         PageAccentBrush = BrushFactory.PageAccent(CurrentBaseHex, _isDark);
         PageIconBrush = PageAccentBrush;
 
         RaiseViewState();
+    }
+
+    private void SyncGroups(IReadOnlyList<TaskGroupViewModel> desired)
+    {
+        var existingByKey = new Dictionary<string, TaskGroupViewModel>(StringComparer.Ordinal);
+        foreach (var group in Groups)
+            existingByKey[group.Key] = group;
+
+        var desiredKeys = new HashSet<string>(desired.Select(group => group.Key), StringComparer.Ordinal);
+        for (var index = Groups.Count - 1; index >= 0; index--)
+        {
+            if (!desiredKeys.Contains(Groups[index].Key))
+                Groups.RemoveAt(index);
+        }
+
+        for (var index = 0; index < desired.Count; index++)
+        {
+            var wanted = desired[index];
+            if (existingByKey.TryGetValue(wanted.Key, out var existing))
+            {
+                existing.SyncFrom(wanted);
+                var currentIndex = Groups.IndexOf(existing);
+                if (currentIndex >= 0 && currentIndex != index)
+                    Groups.Move(currentIndex, index);
+            }
+            else
+            {
+                Groups.Insert(Math.Min(index, Groups.Count), wanted);
+                existingByKey[wanted.Key] = wanted;
+            }
+        }
+    }
+
+    private void SyncSuggestions(IReadOnlyList<TaskItemViewModel> desired)
+    {
+        var desiredSet = new HashSet<TaskItemViewModel>(desired);
+        for (var index = Suggestions.Count - 1; index >= 0; index--)
+        {
+            if (!desiredSet.Contains(Suggestions[index]))
+                Suggestions.RemoveAt(index);
+        }
+
+        for (var index = 0; index < desired.Count; index++)
+        {
+            var item = desired[index];
+            var currentIndex = Suggestions.IndexOf(item);
+            if (currentIndex < 0)
+                Suggestions.Insert(index, item);
+            else if (currentIndex != index)
+                Suggestions.Move(currentIndex, index);
+        }
+    }
+
+    private void ApplyPageBackground(string? backgroundPath)
+    {
+        if (string.IsNullOrEmpty(backgroundPath))
+        {
+            PageBackgroundBrush = BrushFactory.PageBackground(_isDark);
+            return;
+        }
+
+        try
+        {
+            var info = new FileInfo(backgroundPath);
+            var bitmapKey = $"{backgroundPath}|{info.Length}|{info.LastWriteTimeUtc.Ticks}";
+            if (_backgroundBitmapKey != bitmapKey || _backgroundBitmap is null)
+            {
+                var previous = _backgroundBitmap;
+                _backgroundBitmap = new Bitmap(backgroundPath);
+                _backgroundBitmapKey = bitmapKey;
+                if (previous is not null)
+                    Dispatcher.UIThread.Post(previous.Dispose, DispatcherPriority.Background);
+            }
+
+            var brushKey = bitmapKey + "|" + (_isDark ? "dark" : "light");
+            if (_backgroundBrushKey != brushKey || _backgroundBrush is null)
+            {
+                _backgroundBrush = new ImageBrush(_backgroundBitmap)
+                {
+                    Stretch = Stretch.UniformToFill,
+                    Opacity = _isDark ? 0.18 : 0.24
+                };
+                _backgroundBrushKey = brushKey;
+            }
+
+            PageBackgroundBrush = _backgroundBrush;
+        }
+        catch
+        {
+            PageBackgroundBrush = BrushFactory.PageBackground(_isDark);
+        }
     }
 
     private IEnumerable<TaskItemViewModel> ItemsForList(TodoList list) =>
@@ -1864,13 +1985,19 @@ public sealed class MainViewModel : ViewModelBase
             headerIconForeground: BrushFactory.Solid(accent),
             headerIcon: AppIcons.Get("check"),
             countText: completed.Count.ToString(),
-            onToggled: onToggled);
+            onToggled: onToggled,
+            key: "completed");
         foreach (var item in completed)
             group.Tasks.Add(item);
         return group;
     }
 
-    private void BuildCustomListGroups(TodoList list)
+    private static TaskGroupViewModel CreateActiveGroup()
+    {
+        return new TaskGroupViewModel("", showHeader: false, key: "active");
+    }
+
+    private void BuildCustomListGroups(TodoList list, List<TaskGroupViewModel> groups)
     {
         var items = ItemsForList(list).ToList();
         foreach (var item in items)
@@ -1879,16 +2006,16 @@ public sealed class MainViewModel : ViewModelBase
         var active = ActiveSorted(items);
         if (active.Count > 0)
         {
-            var group = new TaskGroupViewModel("", showHeader: false);
+            var group = CreateActiveGroup();
             foreach (var item in active)
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
 
         var completed = CompletedSorted(items);
         if (completed.Count > 0)
         {
-            Groups.Add(CreateCompletedGroup(
+            groups.Add(CreateCompletedGroup(
                 completed,
                 _isOtherCompletedExpanded,
                 g => _isOtherCompletedExpanded = g.IsExpanded,
@@ -1896,7 +2023,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void BuildImportantGroups()
+    private void BuildImportantGroups(List<TaskGroupViewModel> groups)
     {
         var items = _allTaskItems.Where(i => i.Task.IsImportant).ToList();
         foreach (var item in items)
@@ -1905,16 +2032,16 @@ public sealed class MainViewModel : ViewModelBase
         var active = ActiveSorted(items);
         if (active.Count > 0)
         {
-            var group = new TaskGroupViewModel("", showHeader: false);
+            var group = CreateActiveGroup();
             foreach (var item in active)
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
 
         var completed = CompletedSorted(items);
         if (completed.Count > 0)
         {
-            Groups.Add(CreateCompletedGroup(
+            groups.Add(CreateCompletedGroup(
                 completed,
                 _isOtherCompletedExpanded,
                 g => _isOtherCompletedExpanded = g.IsExpanded,
@@ -1922,7 +2049,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void BuildMyDayGroups()
+    private void BuildMyDayGroups(List<TaskGroupViewModel> groups)
     {
         var items = _allTaskItems.Where(i => i.Task.IsMyDay).ToList();
         foreach (var item in items)
@@ -1932,16 +2059,16 @@ public sealed class MainViewModel : ViewModelBase
         _myDayActiveCount = active.Count;
         if (active.Count > 0)
         {
-            var group = new TaskGroupViewModel("", showHeader: false);
+            var group = CreateActiveGroup();
             foreach (var item in active)
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
 
         var completed = CompletedSorted(items);
         if (completed.Count > 0)
         {
-            Groups.Add(CreateCompletedGroup(
+            groups.Add(CreateCompletedGroup(
                 completed,
                 _isMyDayCompletedExpanded,
                 g => _isMyDayCompletedExpanded = g.IsExpanded,
@@ -1949,7 +2076,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void BuildPlannedGroups()
+    private void BuildPlannedGroups(List<TaskGroupViewModel> groups)
     {
         var items = _allTaskItems.Where(i => i.Task.DueDate.HasValue || i.Task.Reminder.HasValue).ToList();
         foreach (var item in items)
@@ -1968,16 +2095,17 @@ public sealed class MainViewModel : ViewModelBase
                 showHeader: true,
                 isDateHeader: true,
                 isCollapsible: false,
-                isExpanded: true);
+                isExpanded: true,
+                key: "date:" + dateGroup.Key.ToString("yyyy-MM-dd"));
             foreach (var item in dateGroup.OrderBy(i => i.Task.CreatedAt).ThenBy(i => i.Task.Title, StringComparer.OrdinalIgnoreCase))
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
 
         var completed = CompletedSorted(items);
         if (completed.Count > 0)
         {
-            Groups.Add(CreateCompletedGroup(
+            groups.Add(CreateCompletedGroup(
                 completed,
                 _isOtherCompletedExpanded,
                 g => _isOtherCompletedExpanded = g.IsExpanded,
@@ -1985,7 +2113,7 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
-    private void BuildAllGroups()
+    private void BuildAllGroups(List<TaskGroupViewModel> groups)
     {
         var items = _allTaskItems.ToList();
         foreach (var item in items)
@@ -2006,16 +2134,17 @@ public sealed class MainViewModel : ViewModelBase
                 headerIconBackground: BrushFactory.Solid(ListPalette.Hex(list.ColorKey)),
                 headerIconForeground: Brushes.White,
                 headerIcon: AppIcons.Get(list.IconKey),
-                countText: null);
+                countText: null,
+                key: "list:" + list.Id);
             foreach (var item in active)
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
 
         var completed = CompletedSorted(items);
         if (completed.Count > 0)
         {
-            Groups.Add(CreateCompletedGroup(
+            groups.Add(CreateCompletedGroup(
                 completed,
                 _isOtherCompletedExpanded,
                 g => _isOtherCompletedExpanded = g.IsExpanded,
@@ -2034,7 +2163,7 @@ public sealed class MainViewModel : ViewModelBase
         return item.ListName.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void BuildSearchGroups()
+    private void BuildSearchGroups(List<TaskGroupViewModel> groups)
     {
         var query = _searchQuery.Trim();
         var matches = _allTaskItems.Where(i => MatchesSearch(i, query)).ToList();
@@ -2061,14 +2190,15 @@ public sealed class MainViewModel : ViewModelBase
                 headerIconBackground: BrushFactory.Solid(ListPalette.Hex(list.ColorKey)),
                 headerIconForeground: Brushes.White,
                 headerIcon: AppIcons.Get(list.IconKey),
-                countText: ordered.Count.ToString());
+                countText: ordered.Count.ToString(),
+                key: "search-list:" + list.Id);
             foreach (var item in ordered)
                 group.Tasks.Add(item);
-            Groups.Add(group);
+            groups.Add(group);
         }
     }
 
-    private void BuildSuggestions()
+    private void BuildSuggestions(List<TaskItemViewModel> suggestions)
     {
         if (!_showSuggestions)
             return;
@@ -2087,7 +2217,7 @@ public sealed class MainViewModel : ViewModelBase
         foreach (var item in candidates)
         {
             item.SetShowListName(true);
-            Suggestions.Add(item);
+            suggestions.Add(item);
         }
     }
 

@@ -9,8 +9,6 @@
     <!-- Add Linux runtime identifiers for Wayland support -->
     <RuntimeIdentifiers>linux-x64;linux-arm64;win-x64;win-arm64;osx-arm64;</RuntimeIdentifiers>
       <ApplicationIcon>icon.ico</ApplicationIcon>
-      <PublishAot>true</PublishAot>
-      <IsAotCompatible>true</IsAotCompatible>
     <!-- Todoly.McpServer is only referenced to build it and bundle it; it is not loaded as an assembly. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
   </PropertyGroup>

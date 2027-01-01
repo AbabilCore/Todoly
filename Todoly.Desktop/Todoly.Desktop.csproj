@@ -6,8 +6,9 @@
     See https://docs.avaloniaui.net/docs/guides/platforms/platform-specific-code/dotnet for more details.-->
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <SelfContained>false</SelfContained>
     <!-- Add Linux runtime identifiers for Wayland support -->
-    <RuntimeIdentifiers>linux-x64;linux-arm64;win-x64;win-arm64;osx-arm64;</RuntimeIdentifiers>
+    <RuntimeIdentifiers>linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;win-x64;win-arm64;osx-arm64;</RuntimeIdentifiers>
       <ApplicationIcon>icon.ico</ApplicationIcon>
     <!-- Todoly.McpServer is only referenced to build it and bundle it; it is not loaded as an assembly. -->
     <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>

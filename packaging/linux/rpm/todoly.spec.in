@@ -1,0 +1,41 @@
+%global debug_package %{nil}
+
+Name: todoly
+Version: @VERSION@
+Release: 1%{?dist}
+Summary: Offline-first to-do app
+License: MIT
+URL: https://todoly.moheshwar.com
+Source0: todoly-publish.tar.gz
+Source1: todoly.desktop
+Source2: todoly.png
+Source3: todoly-icon.svg
+Source4: LICENSE.txt
+BuildArch: %{_target_cpu}
+Requires: dotnet-runtime-11.0, aspnetcore-runtime-11.0, glibc, libgcc, libstdc++, fontconfig, freetype, libX11, libXext, libXrender, libICE, libSM, libxcb, libxkbcommon, wayland-libs-client
+
+%description
+Todoly is a lightweight desktop task manager.
+
+%prep
+%setup -q -n todoly-%{version}
+
+%build
+
+%install
+install -d %{buildroot}%{_libdir}/todoly
+cp -a . %{buildroot}%{_libdir}/todoly/
+install -D -m 0644 %{_sourcedir}/todoly.desktop %{buildroot}%{_datadir}/applications/todoly.desktop
+install -D -m 0644 %{_sourcedir}/todoly.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/todoly.png
+install -D -m 0644 %{_sourcedir}/todoly-icon.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/todoly.svg
+install -D -m 0644 %{_sourcedir}/LICENSE.txt %{buildroot}%{_datadir}/licenses/todoly/LICENSE.txt
+install -d %{buildroot}%{_bindir}
+ln -s ../%{_lib}/todoly/Todoly.Desktop %{buildroot}%{_bindir}/todoly
+
+%files
+%{_bindir}/todoly
+%{_libdir}/todoly/
+%{_datadir}/applications/todoly.desktop
+%{_datadir}/icons/hicolor/256x256/apps/todoly.png
+%{_datadir}/icons/hicolor/scalable/apps/todoly.svg
+%license %{_datadir}/licenses/todoly/LICENSE.txt

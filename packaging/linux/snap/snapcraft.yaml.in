@@ -1,0 +1,41 @@
+name: todoly
+version: '@VERSION@'
+summary: Offline-first to-do app
+description: Todoly is a lightweight desktop task manager.
+base: core24
+grade: stable
+confinement: strict
+
+parts:
+  todoly:
+    plugin: dump
+    source: '@SOURCE_DIR@'
+    stage-packages:
+      - libfontconfig1
+      - libfreetype6
+      - libx11-6
+      - libxext6
+      - libxrender1
+      - libice6
+      - libsm6
+      - libxcb1
+      - libxkbcommon0
+      - libwayland-client0
+      - libicu74
+      - libssl3t64
+      - liblttng-ust1t64
+
+apps:
+  todoly:
+    command: bin/todoly
+    desktop: app/todoly.desktop
+    environment:
+      DOTNET_ROOT: $SNAP/dotnet
+    plugs:
+      - desktop
+      - desktop-legacy
+      - network
+      - network-bind
+      - opengl
+      - wayland
+      - x11

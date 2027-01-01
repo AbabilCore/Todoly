@@ -11,7 +11,13 @@ own backend (in any language) are in [docs/SYNC_PROTOCOL.md](docs/SYNC_PROTOCOL.
 ## Building
 
 .NET SDK 11 or later is required to build this project.
+The desktop app and bundled MCP server use the framework-dependent .NET 11 and
+ASP.NET Core 11 runtimes; the Windows installer installs them if needed.
 For Android: Android SDK 37 or higher is required.
+
+Linux desktop packages can be created with the native distro packaging tools.
+See [Linux packaging](packaging/linux/README.md) for supported runtime identifiers
+and commands.
 
 ## AI Instructions
 

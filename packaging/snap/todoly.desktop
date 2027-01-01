@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Todoly
+Comment=Offline-first to-do app
+Exec=todoly
+Icon=${SNAP}/meta/gui/todoly.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=todoly
+StartupNotify=true

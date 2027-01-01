@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.todoly.Todoly</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Todoly</name>
+  <summary>Offline-first to-do app</summary>
+  <description>
+    <p>
+      Todoly is an offline-first to-do app built with Avalonia and .NET.
+      The local SQLite database is always the source of truth, and sync is optional.
+    </p>
+  </description>
+  <launchable type="desktop-id">org.todoly.Todoly.desktop</launchable>
+  <url type="homepage">https://github.com/AbabilCore/Todoly</url>
+  <developer id="org.todoly">
+    <name>Todoly contributors</name>
+  </developer>
+  <content_rating type="oars-1.1" />
+</component>

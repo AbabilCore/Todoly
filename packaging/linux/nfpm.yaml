@@ -1,0 +1,33 @@
+name: todoly
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: "1"
+section: utils
+priority: optional
+maintainer: AbabilCore <ababilspark@gmail.com>
+description: |
+  Offline-first to-do app built with Avalonia and .NET.
+  Requires the .NET 11 desktop runtime.
+vendor: Todoly
+homepage: https://github.com/AbabilCore/Todoly
+license: MIT
+contents:
+  - src: ${PUBLISH_DIR}
+    dst: /opt/todoly
+    type: tree
+  - src: /opt/todoly/Todoly.Desktop
+    dst: /usr/bin/todoly
+    type: symlink
+  - src: ${ROOT}/packaging/linux/todoly.desktop
+    dst: /usr/share/applications/todoly.desktop
+    file_info:
+      mode: 0644
+  - src: ${ROOT}/Todoly/Assets/todoly-icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/todoly.svg
+    file_info:
+      mode: 0644
+  - src: ${ROOT}/Todoly/Assets/Icon.png
+    dst: /usr/share/icons/hicolor/256x256/apps/todoly.png
+    file_info:
+      mode: 0644

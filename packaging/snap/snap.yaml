@@ -1,0 +1,16 @@
+name: todoly
+title: Todoly
+summary: Offline-first to-do app
+description: |
+  Offline-first to-do app built with Avalonia and .NET.
+  Requires the .NET 11 desktop runtime on the host.
+version: '${VERSION}'
+grade: stable
+confinement: classic
+base: core24
+architectures:
+  - ${SNAP_ARCH}
+apps:
+  todoly:
+    command: bin/todoly
+    desktop: meta/gui/todoly.desktop

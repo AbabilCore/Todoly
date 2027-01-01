@@ -28,15 +28,16 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      - name: Install RPM build tools
+        run: sudo apt-get update && sudo apt-get install --yes rpm
+
       - name: Package Linux x64 desktop
         run: bash packaging/linux/package-linux.sh deb linux-x64 0.0.0
-      - name: Package Linux x64 desktop
+      - name: Package Linux x64 RPM
         run: bash packaging/linux/package-linux.sh rpm linux-x64 0.0.0
 
       - name: Package Linux ARM64 desktop
         run: bash packaging/linux/package-linux.sh deb linux-arm64 0.0.0
-      - name: Package Linux ARM64 desktop
-        run: bash packaging/linux/package-linux.sh rpm linux-arm64 0.0.0
 
       - name: Publish Linux CLI
         shell: bash
@@ -61,6 +62,31 @@ jobs:
             artifacts/linux-packages/*.rpm
             artifacts/linux-cli/*.tar.gz
             artifacts/android/*-Signed.apk
+          if-no-files-found: error
+
+  linux-arm64-rpm:
+    name: Linux ARM64 RPM
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install RPM build tools
+        run: sudo apt-get update && sudo apt-get install --yes rpm
+
+      - name: Package Linux ARM64 RPM
+        run: bash packaging/linux/package-linux.sh rpm linux-arm64 0.0.0
+
+      - name: Upload Linux ARM64 RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-linux-arm64-rpm-${{ github.run_number }}
+          path: artifacts/linux-packages/*.rpm
           if-no-files-found: error
 
   windows:

@@ -1,47 +1,134 @@
-name: "Build"
+name: Build nightly packages
 
 on:
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  schedule:
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    name: Build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runs-on: ubuntu-latest
-          - runs-on: windows-latest
-          - runs-on: macos-latest
-
-    runs-on: ${{ matrix.runs-on }}
-    permissions:
-      actions: read
-      contents: read
-
+  linux:
+    name: Linux and Android packages
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Build (Linux, x64)
-        if: ${{matrix.runs-on == 'ubuntu-latest'}}
-        run: cd Todoly.Desktop && dotnet build -r linux-x64 && cd Todoly.Cli && dotnet build -r linux-x64
-      - name: Build (Linux, arm64)
-        if: ${{matrix.runs-on == 'ubuntu-latest'}}
-        run: cd Todoly.Desktop && dotnet build -r linux-arm64 && cd Todoly.Cli && dotnet build -r linux-arm64
-      - name: Build (Android, arm64)
-        if: ${{matrix.runs-on == 'ubuntu-latest'}}
-        run: cd Todoly.Android && dotnet build -r net11.0-android
-      - name: Build (Windows, x64)
-        if: ${{matrix.runs-on == 'windows-latest'}}
-        run: cd Todoly.Desktop && dotnet build -r win-x64 && cd Todoly.Cli && dotnet build -r win-x64
-      - name: Build (Windows, arm64)
-        if: ${{matrix.runs-on == 'windows-latest'}}
-        run: cd Todoly.Desktop && dotnet build -r win-arm64 && cd Todoly.Cli && dotnet build -r win-arm64
-      - name: Build (macOS, arm64)
-        if: ${{matrix.runs-on == 'macos-latest'}}
-        run: cd Todoly.Desktop && dotnet build -r osx-arm64 && cd Todoly.Cli && dotnet build -r osx-arm64
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install Android workload
+        run: dotnet workload install android
+
+      - name: Package Linux x64 desktop
+        run: bash packaging/linux/package-linux.sh deb linux-x64 0.0.0
+      - name: Package Linux x64 desktop
+        run: bash packaging/linux/package-linux.sh rpm linux-x64 0.0.0
+
+      - name: Package Linux ARM64 desktop
+        run: bash packaging/linux/package-linux.sh deb linux-arm64 0.0.0
+      - name: Package Linux ARM64 desktop
+        run: bash packaging/linux/package-linux.sh rpm linux-arm64 0.0.0
+
+      - name: Publish Linux CLI
+        shell: bash
+        run: |
+          mkdir -p artifacts/linux-cli
+          for rid in linux-x64 linux-arm64; do
+            dotnet publish Todoly.Cli/Todoly.Cli.csproj \
+              --configuration Release --runtime "$rid" --self-contained false \
+              --output "artifacts/$rid/cli"
+            tar -C "artifacts/$rid/cli" -czf "artifacts/linux-cli/Todoly.Cli-$rid.tar.gz" .
+          done
+
+      - name: Package Android APK
+        run: dotnet publish Todoly.Android/Todoly.Android.csproj --configuration Release --framework net11.0-android --output artifacts/android
+
+      - name: Upload Linux and Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-linux-android-${{ github.run_number }}
+          path: |
+            artifacts/linux-packages/*.deb
+            artifacts/linux-packages/*.rpm
+            artifacts/linux-cli/*.tar.gz
+            artifacts/android/*-Signed.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows packages
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Publish Windows desktop
+        run: dotnet publish Todoly.Desktop/Todoly.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false --output Todoly.Desktop/bin/Release/net11.0/win-x64/publish
+
+      - name: Publish Windows CLI
+        run: dotnet publish Todoly.Cli/Todoly.Cli.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/windows-x64/cli
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer
+        run: |
+          New-Item -ItemType Directory -Force artifacts/windows | Out-Null
+          iscc /Oartifacts\windows /FTodoly_Setup_Nightly packaging\windows\setup.iss
+
+      - name: Archive Windows CLI
+        run: Compress-Archive -Path artifacts\windows-x64\cli\* -DestinationPath artifacts\windows-x64\Todoly.Cli-win-x64.zip
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-windows-${{ github.run_number }}
+          path: |
+            artifacts/windows/*.exe
+            artifacts/windows-x64/*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS packages
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Publish macOS desktop and CLI
+        shell: bash
+        run: |
+          for app in Desktop Cli; do
+            project="Todoly.$app/Todoly.$app.csproj"
+            output="artifacts/macos-arm64/$app"
+            dotnet publish "$project" --configuration Release --runtime osx-arm64 \
+              --self-contained false --output "$output"
+            tar -C "$output" -czf "artifacts/macos-arm64/Todoly.$app-osx-arm64.tar.gz" .
+          done
+
+      - name: Upload macOS packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-macos-${{ github.run_number }}
+          path: artifacts/macos-arm64/*.tar.gz
+          if-no-files-found: error
+
+# TODO: Replace the placeholder package version with tagged, versioned releases.

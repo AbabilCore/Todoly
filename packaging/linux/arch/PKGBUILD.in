@@ -1,0 +1,21 @@
+pkgname=todoly
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Offline-first to-do app"
+arch=('x86_64' 'aarch64')
+url="https://todoly.moheshwar.com"
+license=('MIT')
+depends=('dotnet-runtime-11.0' 'aspnet-runtime-11.0' 'glibc' 'gcc-libs' 'fontconfig' 'freetype2' 'libx11' 'libxext' 'libxrender' 'libice' 'libsm' 'libxcb' 'libxkbcommon' 'wayland')
+source=('todoly-publish.tar.gz' 'todoly.desktop' 'todoly.png' 'todoly-icon.svg' 'LICENSE.txt')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+    install -d "$pkgdir/usr/lib/todoly"
+    tar -xzf "$srcdir/todoly-publish.tar.gz" -C "$pkgdir/usr/lib/todoly"
+    install -Dm644 "$srcdir/todoly.desktop" "$pkgdir/usr/share/applications/todoly.desktop"
+    install -Dm644 "$srcdir/todoly.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/todoly.png"
+    install -Dm644 "$srcdir/todoly-icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/todoly.svg"
+    install -Dm644 "$srcdir/LICENSE.txt" "$pkgdir/usr/share/licenses/todoly/LICENSE.txt"
+    install -d "$pkgdir/usr/bin"
+    ln -s ../lib/todoly/Todoly.Desktop "$pkgdir/usr/bin/todoly"
+}
